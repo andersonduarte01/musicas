@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sem conexão · Musicas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4/dist/full.min.css" rel="stylesheet">
+</head>
+<body class="bg-[#121212] min-h-screen flex items-center justify-center">
+  <div class="text-center px-6">
+    <div class="w-24 h-24 rounded-full bg-[#1e1e1e] flex items-center justify-center mx-auto mb-6">
+      <svg class="w-12 h-12 text-[#535353]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round"
+              d="M3 3l18 18M8.111 8.111A5.5 5.5 0 0 0 12 7a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-.111.889M6.343 6.343A8 8 0 0 0 4 12a8 8 0 0 0 8 8 8 8 0 0 0 5.657-2.343M10 13a2 2 0 0 0 2.828 2.828"/>
+      </svg>
+    </div>
+    <h1 class="text-white text-2xl font-bold mb-2">Sem conexão</h1>
+    <p class="text-[#b3b3b3] mb-8 max-w-xs mx-auto">
+      Você está offline. Verifique sua conexão e tente novamente.
+    </p>
+    <button onclick="location.reload()"
+            class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full px-8">
+      Tentar novamente
+    </button>
+  </div>
+</body>
+</html>

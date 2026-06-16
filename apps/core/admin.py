@@ -1,23 +1,24 @@
 from django.contrib import admin
-
-# Register your models here.
-from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-# Register your models here.
-from ..core.forms import UserChangeForm, UserCreationForm
-from ..core.models import Usuario
+from .forms import UserChangeForm, UserCreationForm
+from .models import Usuario
 
 
 class UserAdmin(BaseUserAdmin):
-    form = UserChangeForm
+    form     = UserChangeForm
     add_form = UserCreationForm
-    list_display = ('email', 'nome', 'is_admin', 'is_administrator')
-    list_filter = ('is_admin',)
+
+    list_display   = ('email', 'nome', 'tipo_usuario', 'is_admin', 'is_active')
+    list_filter    = ('tipo_usuario', 'is_admin', 'is_active')
+    search_fields  = ('email', 'nome')
+    ordering       = ('email',)
+    filter_horizontal = ()
+
     fieldsets = (
-        (None, {'fields': ('email', 'password')}),
-        ('Personal info', {'fields': ('nome',)}),
-        ('Permissions', {'fields': ('is_admin', 'is_active', 'is_administrator')}),
+        (None,             {'fields': ('email', 'password')}),
+        ('Dados Pessoais', {'fields': ('nome', 'bio', 'foto_perfil')}),
+        ('Permissões',     {'fields': ('tipo_usuario', 'is_admin', 'is_active')}),
     )
     add_fieldsets = (
         (None, {
@@ -25,10 +26,6 @@ class UserAdmin(BaseUserAdmin):
             'fields': ('email', 'nome', 'password1', 'password2'),
         }),
     )
-    search_fields = ('email',)
-    ordering = ('email',)
-    filter_horizontal = ()
 
 
-# Now register the new UserAdmin...
 admin.site.register(Usuario, UserAdmin)

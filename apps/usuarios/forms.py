@@ -1,5 +1,6 @@
 from django import forms
 from ..usuarios.models import UsuarioCad
+from ..core.models import Usuario
 from django.core.exceptions import ValidationError
 
 
@@ -24,3 +25,11 @@ class UserCreationUsuario(forms.ModelForm):
         if commit:
             user.save()
         return user
+
+class EditarPerfilForm(forms.ModelForm):
+    class Meta:
+        model  = Usuario
+        fields = ('nome', 'bio', 'foto_perfil')
+        widgets = {
+            'bio': forms.Textarea(attrs={'rows': 4}),
+        }

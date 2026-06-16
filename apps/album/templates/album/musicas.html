@@ -1,124 +1,70 @@
 {% extends 'base/base.html' %}
-{% load static %}
-{% load crispy_forms_tags %}
-{% block titulo %}Musicas{% endblock %}
+{% block titulo %}{{ album.nome_album }}{% endblock %}
+
 {% block conteudo %}
-<div class="container-fluid">
-    <img src="{% static  'images/playlist.png'%}" class="img-fluid">
-    <hr>
-</div>
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-md-4" style="margin-bottom:20px;">
-        <div class="card">
-          {% if  album.imagem %}
-          <img class="img-thumbnail" src="{{album.capa.thumbnail.url}}">
-          {% else %}
-          <img class="img-thumbnail" src="{% static 'images/music.jpg'%}">
-          {% endif %}
-          <div class="card-body">
-            <h5 class="card-title text-center">{{album}}</h5>
-            <p class="card-text text-center">{{album.cantor}}</p>
-        <div class="col text-center">
-          <button onclick="previousSong()" class="btn btn-primary"><i class="bi bi-skip-start-fill"></i></button>
-          <button onclick="pauseAudio()" class="btn btn-primary"><i class="bi bi-pause-fill"></i></button>
-          <button onclick="playAudio()" class="btn btn-primary"><i class="bi bi-play-fill"></i></button>
-          <button onclick="nextSong()" class="btn btn-primary"><i class="bi bi-skip-end-fill"></i></button>
-          <audio id="audioPlayer"></audio>
-        </div>
-          </div>
-        </div>
+<div class="space-y-6 pb-6">
+
+  {# ── Header do álbum ──────────────────────────────────────────────────────── #}
+  <div class="flex gap-5 items-end">
+    <div class="w-36 h-36 flex-shrink-0 rounded-xl overflow-hidden shadow-2xl">
+      {% if album.capa %}
+      <img src="{{ album.capa.thumbnail.url }}" class="w-full h-full object-cover" alt="{{ album.nome_album }}">
+      {% else %}
+      <div class="w-full h-full flex items-center justify-center" style="background:{{ album.cor_fallback }}">
+        <svg class="w-14 h-14 text-white/40" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/>
+        </svg>
+      </div>
+      {% endif %}
     </div>
-    <div class="col-md-8">
-      <table class="table table-responsive table-hover">
-        <thead class="bg-primary">
-          <tr>
-            <th scope="col" class="text-white">#</th>
-            <th scope="col" class="text-white">MÚSICA</th>
-            <th scope="col" class="text-white text-center">TOCAR</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for musica in musicas %}
-          <tr id="{{musica.id}}">
-            <th scope="row" class="text-primary">{{forloop.counter}}</th>
-            <td class="text-dark">{{musica}}</td>
-            <td class="text-dark text-center">
-              <audio controls class="w-100">
-                <source src="{{musica.arquivo_musical.url}}" type="audio/mpeg">
-              Your browser does not support the audio element.
-              </audio>
-            </td>
-          </tr>
-          {% empty %}
-          <p>Vazio</p>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="min-w-0">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest mb-1">Álbum</p>
+      <h1 class="text-white text-2xl font-bold truncate">{{ album.nome_album }}</h1>
+      <a href="{% url 'album:artista_detail' slug=album.artista.slug %}" class="text-[#1db954] font-semibold hover:underline text-sm">
+        {{ album.artista.nome }}
+      </a>
+      <span class="text-[#b3b3b3] mx-2 text-sm">·</span>
+      <span class="text-[#b3b3b3] text-sm">{{ album.estilo }}</span>
+      <div class="flex items-center gap-3 mt-2">
+        <a href="{% url 'album:album_detail' slug=album.slug %}"
+           class="btn btn-sm bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full">
+          Ver detalhes
+        </a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'album:arquivos_musicais' album=album.id %}"
+           class="btn btn-sm btn-outline border-[#535353] text-[#b3b3b3] hover:text-white hover:border-white rounded-full">
+          + Músicas
+        </a>
+        {% endif %}
+      </div>
     </div>
   </div>
+
+  {# ── Lista de faixas ──────────────────────────────────────────────────────── #}
+  <div class="bg-[#1e1e1e] rounded-xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-[#333] grid grid-cols-[auto_1fr_auto] gap-3 text-[#b3b3b3] text-xs uppercase tracking-wider">
+      <span class="w-6">#</span>
+      <span>Título</span>
+      <span>Duração</span>
+    </div>
+    {% for musica in musicas %}
+    <div class="grid grid-cols-[auto_1fr_auto] gap-3 items-center px-4 py-2.5 hover:bg-[#282828] transition cursor-pointer group"
+         onclick="Player.play(
+           '{{ musica.arquivo_musical.url }}',
+           '{{ musica.musica|escapejs }}',
+           '{{ album.artista.nome|escapejs }}',
+           '{% if album.capa %}{{ album.capa.thumbnail.url }}{% endif %}',
+           '{{ album.cor_fallback }}',
+           {{ musica.id }}
+         )">
+      <span class="text-[#b3b3b3] text-sm w-6 text-center group-hover:text-[#1db954]">{{ forloop.counter }}</span>
+      <p class="text-white text-sm truncate">{{ musica.musica }}</p>
+      <span class="text-[#b3b3b3] text-xs">{{ musica.duracao_formatada }}</span>
+    </div>
+    {% empty %}
+    <p class="text-[#b3b3b3] text-center py-10">Nenhuma faixa adicionada ainda.</p>
+    {% endfor %}
+  </div>
+
 </div>
-  <script>
-    var audio = document.getElementById("audioPlayer");
-    var songs = [];  // Array para armazenar as informações das músicas
-    var currentSongIndex = 0;  // Índice da música atual
-
-    // Função para carregar as músicas no array
-    function loadSongs() {
-      // Aqui você pode usar o Django para recuperar as músicas do backend
-      // e adicionar os dados das músicas ao array "songs"
-      {% for musica in musicas %}
-        songs.push({
-          title: "{{ musica.musica }}",
-          src: "{{ musica.arquivo_musical.url }}"
-        });
-      {% endfor %}
-    }
-
-    // Função para reproduzir a música atual
-    function playAudio() {
-      if (audio.src === "") {
-        loadSongs();  // Carrega as músicas se ainda não foram carregadas
-        audio.src = songs[currentSongIndex].src;
-      }
-      audio.play();
-    }
-
-    // Função para pausar a reprodução
-    function pauseAudio() {
-      audio.pause();
-    }
-
-    // Função para avançar para a próxima música
-    function nextSong() {
-      currentSongIndex++;
-      if (currentSongIndex >= songs.length) {
-        currentSongIndex = 0;  // Volta para a primeira música se já estiver na última
-      }
-      audio.src = songs[currentSongIndex].src;
-      audio.play();
-    }
-
-    // Função para voltar para a música anterior
-    function previousSong() {
-      currentSongIndex--;
-      if (currentSongIndex < 0) {
-        currentSongIndex = songs.length - 1;  // Vai para a última música se já estiver na primeira
-      }
-      audio.src = songs[currentSongIndex].src;
-      audio.play();
-    }
-
-    // Reprodução automática quando uma música é clicada
-    audio.addEventListener("ended", nextSong);
-
-    document.addEventListener('play', function(e){
-    var audios = document.getElementsByTagName('audio');
-    for(var i = 0, len = audios.length; i < len;i++){
-        if(audios[i] != e.target){
-            audios[i].pause();
-        }
-    }
-}, true);
-  </script>
 {% endblock %}

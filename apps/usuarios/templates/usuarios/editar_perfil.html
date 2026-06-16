@@ -1,0 +1,50 @@
+{% extends 'base/base.html' %}
+{% block titulo %}Editar Perfil{% endblock %}
+
+{% block conteudo %}
+<div class="max-w-lg mx-auto space-y-6 pb-6">
+
+  <div class="flex items-center gap-3">
+    <a href="{% url 'album:perfil' %}" class="text-[#b3b3b3] hover:text-white transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/>
+      </svg>
+    </a>
+    <h1 class="text-white text-xl font-bold">Editar Perfil</h1>
+  </div>
+
+  {% if messages %}
+  {% for msg in messages %}
+  <div class="alert {% if msg.tags == 'success' %}alert-success{% else %}alert-error{% endif %} rounded-xl text-sm">
+    {{ msg }}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="ms-form space-y-4">
+    {% csrf_token %}
+
+    <div>
+      <label class="text-[#b3b3b3] text-sm block mb-1">Foto de Perfil atual</label>
+      {% if request.user.foto_perfil %}
+      <img src="{{ request.user.foto_perfil.thumbnail.url }}" alt="Foto atual"
+           class="w-20 h-20 rounded-full object-cover mb-2">
+      {% endif %}
+    </div>
+
+    {{ form.as_div }}
+
+    <div class="flex gap-3 pt-2">
+      <button type="submit"
+              class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full px-8">
+        Salvar
+      </button>
+      <a href="{% url 'album:perfil' %}"
+         class="btn btn-ghost border-[#535353] text-[#b3b3b3] hover:text-white rounded-full">
+        Cancelar
+      </a>
+    </div>
+  </form>
+
+</div>
+{% endblock %}

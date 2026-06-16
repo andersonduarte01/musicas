@@ -1,183 +1,1214 @@
 <!doctype html>
 {% load static %}
-<html lang="pt-br">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block titulo %}Demo{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4838467540164243"
-     crossorigin="anonymous"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+<html lang="pt-br" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Músicas{% endblock %}</title>
 
-      gtag('config', 'G-JYH678JDLC');
-    </script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4838467540164243"
-     crossorigin="anonymous"></script>
-    <style>
-      .bd-placeholder-img {
-        font-size: 1.125rem;
-        text-anchor: middle;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        user-select: none;
-      }
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1db954">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Musicas">
 
-      @media (min-width: 768px) {
-        .bd-placeholder-img-lg {
-          font-size: 3.5rem;
+  <!-- DaisyUI v4 + Tailwind v3 Play CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4/dist/full.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'ms-bg':       '#121212',
+            'ms-surface':  '#1e1e1e',
+            'ms-surface2': '#282828',
+            'ms-border':   '#333333',
+            'ms-muted':    '#b3b3b3',
+            'ms-accent':   '#1db954',
+          }
         }
       }
+    }
+  </script>
 
-      .b-example-divider {
-        height: 3rem;
-        background-color: rgba(0, 0, 0, .1);
-        border: solid rgba(0, 0, 0, .15);
-        border-width: 1px 0;
-        box-shadow: inset 0 .5em 1.5em rgba(0, 0, 0, .1), inset 0 .125em .5em rgba(0, 0, 0, .15);
-      }
+  <style>
+    /* DaisyUI night theme — paleta personalizada */
+    [data-theme="night"] {
+      --b1: 18 18 18;
+      --b2: 30 30 30;
+      --b3: 40 40 40;
+      --bc: 255 255 255;
+      --p:  29 185 84;
+      --pc: 0 0 0;
+      --s:  29 185 84;
+      --sc: 0 0 0;
+    }
+    ::-webkit-scrollbar            { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track      { background: transparent; }
+    ::-webkit-scrollbar-thumb      { background: #535353; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover{ background: #b3b3b3; }
+    input[type="range"] { cursor: pointer; accent-color: white; }
+    input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; }
+    #player-footer { user-select: none; -webkit-user-select: none; }
+    /* Formulários Django form.as_div() */
+    .ms-form input[type="text"], .ms-form input[type="email"],
+    .ms-form input[type="password"], .ms-form input[type="number"],
+    .ms-form input[type="date"], .ms-form input[type="file"],
+    .ms-form select, .ms-form textarea {
+      width: 100%; background: #282828; border: 1px solid #444444;
+      color: white; border-radius: 8px; padding: 10px 14px;
+      font-size: 14px; outline: none; transition: border-color .15s;
+    }
+    .ms-form input:focus, .ms-form select:focus, .ms-form textarea:focus { border-color: white; }
+    .ms-form label { display: block; color: #b3b3b3; font-size: 13px; margin-bottom: 4px; }
+    .ms-form div { margin-bottom: 16px; }
+    .ms-form .helptext { color: #b3b3b3; font-size: 12px; margin-top: 4px; display: block; }
+    .ms-form ul.errorlist { list-style: none; padding: 0; margin: 4px 0 0; }
+    .ms-form ul.errorlist li { color: #f87171; font-size: 12px; }
+    .ms-form select option { background: #282828; }
+  </style>
 
-      .b-example-vr {
-        flex-shrink: 0;
-        width: 1.5rem;
-        height: 100vh;
-      }
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-[#121212] text-white min-h-screen">
 
-      .bi {
-        vertical-align: -.125em;
-        fill: currentColor;
-      }
+  <!-- ═══════════════════════════════════════════════════════ TOPBAR -->
+  <header class="fixed top-0 left-0 right-0 h-16 z-50 bg-[#121212] border-b border-[#333333] flex items-center gap-3 px-4">
 
-      .nav-scroller {
-        position: relative;
-        z-index: 2;
-        height: 2.75rem;
-        overflow-y: hidden;
-      }
+    <button id="btn-menu"
+            class="lg:hidden btn btn-ghost btn-sm btn-square text-white shrink-0"
+            onclick="toggleSidebar()">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
 
-      .nav-scroller .nav {
-        display: flex;
-        flex-wrap: nowrap;
-        padding-bottom: 1rem;
-        margin-top: -1px;
-        overflow-x: auto;
-        text-align: center;
-        white-space: nowrap;
-        -webkit-overflow-scrolling: touch;
-      }
+    <a href="{% url 'core:home' %}" class="hidden lg:flex items-center gap-2 shrink-0 text-white font-bold text-lg tracking-tight">
+      <svg class="w-7 h-7 text-[#1db954]" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l7 4.5-7 4.5z"/>
+      </svg>
+      <span>Músicas</span>
+    </a>
 
-            body {
-        padding-bottom: 20px;
-      }
-
-      .navbar {
-        margin-bottom: 20px;
-      }
-    </style>
-  {% block estilo %}{% endblock %}
-  </head>
-  <body class="bg-light">
-
-<main>
-  <div class="container-fluid">
-    <nav class="navbar navbar-expand-lg bg-white rounded" aria-label="Eleventh navbar example">
-      <div class="container-fluid">
-        <a class="navbar-brand text-primary fw-bolder" href="{% url 'core:home' %}">DL Solutions</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsExample09" aria-controls="navbarsExample09" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarsExample09">
-          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-            <li class="nav-item">
-              <a class="nav-link active text-primary fw-bolder" aria-current="page" href="{% url 'core:home' %}">HOME</a>
-            </li>
-            <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle text-primary fw-bolder" href="#" data-bs-toggle="dropdown" aria-expanded="false">ÁLBUNS</a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:lista_albuns' %}">ÁLBUNS</a></li>
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:nacionalidade' nacionalidade='INTERNACIONAL' %}">INTERNACIONAIS</a></li>
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:nacionalidade' nacionalidade='NACIONAL' %}">NACIONAIS</a></li>
-                {% if user.is_authenticated %}
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:add_album' %}">ADICIONAR</a></li>
-                {% endif %}
-              </ul>
-            </li>
-            <li class="nav-item dropdown">
-              {% if user.is_authenticated %}
-              <a class="nav-link dropdown-toggle text-primary fw-bolder" href="#" data-bs-toggle="dropdown" aria-expanded="false">GÊNEROS MUSICAIS</a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:lista_estilos' %}">GÊNEROS</a></li>
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:add_estilo' %}">ADICIONAR</a></li>
-              </ul>
-              {% else %}
-              <a class="nav-link dropdown-toggle text-primary fw-bolder" href="#" data-bs-toggle="dropdown" aria-expanded="false">GÊNEROS MUSICAIS</a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'album:lista_estilos' %}">GÊNEROS</a></li>
-              </ul>
-              {% endif %}
-            </li>
-            <li class="nav-item dropdown">
-              {% if user.is_authenticated %}
-              <a class="nav-link dropdown-toggle text-primary fw-bolder" href="#" data-bs-toggle="dropdown" aria-expanded="false">PERFIL/SAIR</a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item text-primary fw-semibold" href="#">PERFIL</a></li>
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'logout' %}">SAIR</a></li>
-              </ul>
-                {% else %}
-              <a class="nav-link dropdown-toggle text-primary fw-bolder" href="#" data-bs-toggle="dropdown" aria-expanded="false">CADASTRO/LOGIN</a>
-              <ul class="dropdown-menu">
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'users:adicionar' %}">CADASTRE-SE</a></li>
-                <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'login' %}">LOGIN</a></li>
-              </ul>
-                {% endif %}
-
-            </li>
-          </ul>
-        </div>
+    <!-- Busca universal -->
+    <div class="flex-1 max-w-md mx-auto relative">
+      <div class="flex items-center gap-2 bg-[#282828] border border-[#333333] focus-within:border-white rounded-full px-4 py-1.5 transition-colors">
+        <svg class="w-4 h-4 text-[#b3b3b3] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+        </svg>
+        <input id="search-input" type="text"
+               placeholder="Buscar (Ctrl+K)"
+               class="flex-1 bg-transparent text-white placeholder-[#b3b3b3] text-sm outline-none min-w-0"
+               autocomplete="off"/>
       </div>
-    </nav>
-  </div>
-  {% block conteudo %}Sem conteúdo...{% endblock %}
-</main>
-    <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
-      <symbol id="bootstrap" viewBox="0 0 118 94">
-        <title>Bootstrap</title>
-        <path fill-rule="evenodd" clip-rule="evenodd" d="M24.509 0c-6.733 0-11.715 5.893-11.492 12.284.214 6.14-.064 14.092-2.066 20.577C8.943 39.365 5.547 43.485 0 44.014v5.972c5.547.529 8.943 4.649 10.951 11.153 2.002 6.485 2.28 14.437 2.066 20.577C12.794 88.106 17.776 94 24.51 94H93.5c6.733 0 11.714-5.893 11.491-12.284-.214-6.14.064-14.092 2.066-20.577 2.009-6.504 5.396-10.624 10.943-11.153v-5.972c-5.547-.529-8.934-4.649-10.943-11.153-2.002-6.484-2.28-14.437-2.066-20.577C105.214 5.894 100.233 0 93.5 0H24.508zM80 57.863C80 66.663 73.436 72 62.543 72H44a2 2 0 01-2-2V24a2 2 0 012-2h18.437c9.083 0 15.044 4.92 15.044 12.474 0 5.302-4.01 10.049-9.119 10.88v.277C75.317 46.394 80 51.21 80 57.863zM60.521 28.34H49.948v14.934h8.905c6.884 0 10.68-2.772 10.68-7.727 0-4.643-3.264-7.207-9.012-7.207zM49.948 49.2v16.458H60.91c7.167 0 10.964-2.876 10.964-8.281 0-5.406-3.903-8.178-11.425-8.178H49.948z"></path>
-      </symbol>
-      <symbol id="facebook" viewBox="0 0 16 16">
-        <path fill="blue"  d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"/>
-      </symbol>
-      <symbol id="instagram" viewBox="0 0 16 16" >
-          <path fill="blue"  d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.917 3.917 0 0 0-1.417.923A3.927 3.927 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.916 3.916 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.926 3.926 0 0 0-.923-1.417A3.911 3.911 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0h.003zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599.28.28.453.546.598.92.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.47 2.47 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.478 2.478 0 0 1-.92-.598 2.48 2.48 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233 0-2.136.008-2.388.046-3.231.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92.28-.28.546-.453.92-.598.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045v.002zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92zm-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217zm0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334z"/>
-      </symbol>
-      <symbol id="twitter" viewBox="0 0 16 16">
-        <path fill="blue" d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334 0-.14 0-.282-.006-.422A6.685 6.685 0 0 0 16 3.542a6.658 6.658 0 0 1-1.889.518 3.301 3.301 0 0 0 1.447-1.817 6.533 6.533 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.325 9.325 0 0 1-6.767-3.429 3.289 3.289 0 0 0 1.018 4.382A3.323 3.323 0 0 1 .64 6.575v.045a3.288 3.288 0 0 0 2.632 3.218 3.203 3.203 0 0 1-.865.115 3.23 3.23 0 0 1-.614-.057 3.283 3.283 0 0 0 3.067 2.277A6.588 6.588 0 0 1 .78 13.58a6.32 6.32 0 0 1-.78-.045A9.344 9.344 0 0 0 5.026 15z"/>
-      </symbol>
-    </svg>
-    <div class="container">
-      <footer class="d-flex flex-wrap justify-content-between align-items-center py-3 my-4 border-top">
-        <div class="col-md-4 d-flex align-items-center">
-          <a href="/" class="mb-3 me-2 mb-md-0 text-muted text-decoration-none lh-1">
-          </a>
-          <span class="mb-3 mb-md-0 text-muted">copyright &copy; 2023 - Desenvolvido por <a href="#">DL Solutions</a></span>
-        </div>
-
-        <ul class="nav col-md-4 justify-content-end list-unstyled d-flex">
-          <li class="ms-3"><a class="text-muted" href="#"><svg class="bi" width="24" height="24"><use xlink:href="#twitter"/></svg></a></li>
-          <li class="ms-3"><a class="text-muted" href="#"><svg class="bi" width="24" height="24"><use xlink:href="#instagram"/></svg></a></li>
-          <li class="ms-3"><a class="text-muted" href="#"><svg class="bi" width="24" height="24"><use xlink:href="#facebook"/></svg></a></li>
-        </ul>
-      </footer>
+      <div id="search-dropdown"
+           class="absolute top-full mt-1 left-0 right-0 bg-[#282828] border border-[#333333]
+                  rounded-xl shadow-2xl z-50 hidden max-h-[70vh] overflow-y-auto">
+      </div>
     </div>
 
- <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js" integrity="sha384-oBqDVmMz9ATKxIep9tiCxS/Z9fNfEXiDAYTujMAeBAsjFuCZSmKbSSUnQlmh/jp3" crossorigin="anonymous"></script>
- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.min.js" integrity="sha384-cuYeSxntonz0PPNlHhBs68uyIAVpIIOZZ5JqeqvYYIcEL727kskC66kF92t6Xl2V" crossorigin="anonymous"></script>
-{% block script %}{% endblock %}
-  </body>
+    <!-- Avatar / login -->
+    <div class="flex items-center gap-2 ml-auto shrink-0">
+      {% if user.is_authenticated %}
+      <div class="dropdown dropdown-end">
+        <label tabindex="0" class="btn btn-ghost btn-sm btn-circle">
+          {% if user.foto_perfil %}
+            <img src="{{ user.foto_perfil.thumbnail.url }}"
+                 class="w-8 h-8 rounded-full object-cover" alt="{{ user.nome }}">
+          {% else %}
+            <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm"
+                 style="background-color:{{ user.cor_fallback }}">
+              {{ user.nome|first|upper }}
+            </div>
+          {% endif %}
+        </label>
+        <ul tabindex="0"
+            class="dropdown-content menu bg-[#282828] border border-[#333333] rounded-xl shadow-2xl w-48 p-2 z-50">
+          <li class="px-3 py-2 border-b border-[#333333] mb-1">
+            <span class="text-white font-semibold text-sm block truncate">{{ user.nome }}</span>
+            <span class="badge badge-xs mt-1
+              {% if user.tipo_usuario == 'admin' %}badge-error
+              {% elif user.tipo_usuario == 'moderador' %}badge-warning
+              {% elif user.tipo_usuario == 'criador' %}badge-info
+              {% else %}badge-ghost{% endif %}">
+              {{ user.get_tipo_usuario_display }}
+            </span>
+          </li>
+          <li><a href="{% url 'album:perfil' %}" class="text-white text-sm rounded-lg hover:bg-[#333333]">Perfil</a></li>
+          <li><a href="{% url 'logout' %}" class="text-[#b3b3b3] text-sm rounded-lg hover:bg-[#333333] hover:text-white">Sair</a></li>
+        </ul>
+      </div>
+      {% else %}
+      <a href="{% url 'login' %}" class="btn btn-ghost btn-sm text-[#b3b3b3] hover:text-white">Entrar</a>
+      <a href="{% url 'users:adicionar' %}" class="btn btn-sm bg-white text-black hover:bg-[#d4d4d4] border-0 font-semibold">Cadastrar</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════ SIDEBAR -->
+  <aside id="sidebar"
+         class="fixed top-16 left-0 w-60 bg-[#121212] border-r border-[#333333] z-40
+                flex flex-col overflow-y-auto
+                -translate-x-full lg:translate-x-0 transition-transform duration-200"
+         style="height: calc(100vh - 5rem);">
+
+    <nav class="flex-1 p-3 flex flex-col gap-1">
+
+      <a href="{% url 'core:home' %}"
+         class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                {% if request.resolver_match.url_name == 'home' %}bg-[#282828] text-white{% else %}text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e]{% endif %}">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"
+             fill="{% if request.resolver_match.url_name == 'home' %}currentColor{% else %}none{% endif %}"
+             stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        Home
+      </a>
+
+      <a href="{% url 'album:explorar' %}"
+         class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                {% if request.resolver_match.url_name == 'explorar' %}bg-[#282828] text-white{% else %}text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e]{% endif %}">
+        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+        </svg>
+        Explorar
+      </a>
+
+      <a href="{% url 'album:biblioteca' %}"
+         class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                {% if request.resolver_match.url_name == 'biblioteca' %}bg-[#282828] text-white{% else %}text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e]{% endif %}">
+        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+        </svg>
+        Biblioteca
+      </a>
+
+      <a href="{% url 'album:favoritos' %}"
+         class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                {% if request.resolver_match.url_name == 'favoritos' %}bg-[#282828] text-white{% else %}text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e]{% endif %}">
+        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+        </svg>
+        Favoritos
+      </a>
+
+      <a href="{% url 'album:em_alta' %}"
+         class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                {% if request.resolver_match.url_name == 'em_alta' %}bg-[#282828] text-white{% else %}text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e]{% endif %}">
+        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+        </svg>
+        Em Alta
+      </a>
+
+      <div class="border-t border-[#333333] my-2"></div>
+
+      <p class="text-[#b3b3b3] text-[11px] font-semibold uppercase tracking-wider px-3 mb-1">Acervo</p>
+
+      <a href="{% url 'album:lista_albuns' %}"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e] transition-colors">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a10 10 0 100 20A10 10 0 0012 2zM12 8a4 4 0 100 8 4 4 0 000-8z"/>
+        </svg>
+        Álbuns
+      </a>
+
+      <a href="{% url 'album:lista_estilos' %}"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[#b3b3b3] hover:text-white hover:bg-[#1e1e1e] transition-colors">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/>
+        </svg>
+        Gêneros
+      </a>
+
+      {% if user.is_authenticated %}
+      {% if user.tipo_usuario == 'admin' or user.tipo_usuario == 'criador' or user.tipo_usuario == 'moderador' %}
+      <div class="border-t border-[#333333] my-2"></div>
+      <a href="{% url 'album:add_album' %}"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[#1db954] hover:bg-[#1e1e1e] transition-colors font-medium">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        Adicionar Álbum
+      </a>
+      {% endif %}
+      {% endif %}
+
+    </nav>
+
+    {% if user.is_authenticated %}
+    <div class="p-3 border-t border-[#333333] shrink-0">
+      <a href="{% url 'album:perfil' %}" class="flex items-center gap-3 p-2 rounded-lg hover:bg-[#1e1e1e] transition-colors">
+        {% if user.foto_perfil %}
+          <img src="{{ user.foto_perfil.thumbnail.url }}"
+               class="w-9 h-9 rounded-full object-cover shrink-0" alt="{{ user.nome }}">
+        {% else %}
+          <div class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0"
+               style="background-color:{{ user.cor_fallback }}">
+            {{ user.nome|first|upper }}
+          </div>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <p class="text-white text-sm font-medium truncate">{{ user.nome }}</p>
+          <p class="text-[#b3b3b3] text-xs">{{ user.tempo_formatado }} ouvidos</p>
+        </div>
+      </a>
+    </div>
+    {% endif %}
+  </aside>
+
+  <div id="sidebar-overlay"
+       class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"
+       onclick="toggleSidebar()">
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ CONTEÚDO -->
+  <main class="lg:ml-60 pt-16 pb-24 min-h-screen px-4 py-6 sm:px-6 lg:px-8">
+
+    {% if messages %}
+    <div class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+      {% for message in messages %}
+      <div class="alert shadow-lg w-80 text-sm py-2.5 pointer-events-auto
+        {% if 'error' in message.tags %}alert-error
+        {% elif 'success' in message.tags %}alert-success
+        {% elif 'warning' in message.tags %}alert-warning
+        {% else %}alert-info{% endif %}">
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block conteudo %}{% endblock %}
+
+  </main>
+
+  <!-- ════════════════════════════════════════ BOTTOM NAV (mobile) -->
+  <nav class="lg:hidden fixed bottom-20 left-0 right-0 h-14 bg-[#1e1e1e] border-t border-[#333333] z-40 flex items-center justify-around">
+
+    <a href="{% url 'core:home' %}" class="flex flex-col items-center gap-0.5 text-[#b3b3b3] hover:text-white px-3 py-1.5">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+      </svg>
+      <span class="text-[10px]">Home</span>
+    </a>
+
+    <a href="{% url 'album:explorar' %}" class="flex flex-col items-center gap-0.5 text-[#b3b3b3] hover:text-white px-3 py-1.5">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+      </svg>
+      <span class="text-[10px]">Explorar</span>
+    </a>
+
+    <a href="{% url 'album:biblioteca' %}" class="flex flex-col items-center gap-0.5 text-[#b3b3b3] hover:text-white px-3 py-1.5">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+      </svg>
+      <span class="text-[10px]">Biblioteca</span>
+    </a>
+
+    <a href="{% url 'album:favoritos' %}" class="flex flex-col items-center gap-0.5 text-[#b3b3b3] hover:text-white px-3 py-1.5">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>
+      <span class="text-[10px]">Favoritos</span>
+    </a>
+
+    <a href="{% url 'album:perfil' %}" class="flex flex-col items-center gap-0.5 text-[#b3b3b3] hover:text-white px-3 py-1.5">
+      {% if user.is_authenticated and user.foto_perfil %}
+        <img src="{{ user.foto_perfil.thumbnail.url }}" class="w-5 h-5 rounded-full object-cover" alt="">
+      {% else %}
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+        </svg>
+      {% endif %}
+      <span class="text-[10px]">Perfil</span>
+    </a>
+
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════════ PLAYER -->
+  <footer id="player-footer"
+          class="fixed bottom-0 left-0 right-0 h-20 bg-[#181818] border-t border-[#333333] z-50 flex items-center px-4 gap-4">
+
+    <audio id="audio-engine" preload="metadata"></audio>
+
+    <!-- ESQUERDA — capa + info + curtir -->
+    <div class="flex items-center gap-3 w-[30%] min-w-0">
+      <div id="player-cover"
+           class="w-14 h-14 rounded bg-[#282828] flex items-center justify-center shrink-0 overflow-hidden">
+        <svg class="w-6 h-6 text-[#535353]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66a2.25 2.25 0 001.632-2.163zm0 0V2.25L9 5v10.25m0 0v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 15.25z"/>
+        </svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p id="player-title"  class="text-white text-sm font-medium truncate leading-tight">—</p>
+        <p id="player-artist" class="text-[#b3b3b3] text-xs truncate leading-tight mt-0.5">Nenhuma música</p>
+      </div>
+      <button id="btn-curtir" onclick="Player.toggleCurtir()"
+              class="btn btn-ghost btn-xs btn-square shrink-0 text-[#b3b3b3] hover:text-[#1db954] transition-colors">
+        <svg id="icon-curtir" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- CENTRO — controles + progresso -->
+    <div class="flex flex-col items-center gap-1.5 flex-1 max-w-lg mx-auto">
+      <div id="radio-badge" class="hidden items-center gap-1 text-[#1db954] text-[10px] font-bold tracking-widest uppercase mb-0.5">
+        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M20 12V6H4v6a8 8 0 0 0 16 0zm-8 6a6 6 0 0 1-6-6H6a6 6 0 0 0 12 0h-0.003A6 6 0 0 1 12 18zM1 6h22v2H1z"/></svg>
+        Rádio ativa
+      </div>
+      <div class="flex items-center gap-4">
+
+        <button id="btn-shuffle" onclick="Player.toggleShuffle()" title="Aleatório"
+                class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M16 3h5m0 0v5m0-5l-6 6M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-1M16 17h5m0 0v-5m0 5l-6-6"/>
+          </svg>
+        </button>
+
+        <button onclick="Player.prev()" title="Anterior"
+                class="btn btn-ghost btn-sm btn-square text-[#b3b3b3] hover:text-white transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+
+        <button id="btn-play" onclick="Player.togglePlay()" title="Play / Pause"
+                class="btn btn-circle w-9 h-9 min-h-0 bg-white text-black border-0 hover:bg-[#d4d4d4] hover:scale-105 transition-all">
+          <svg id="icon-play"  class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" class="w-5 h-5 hidden"  viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+
+        <button onclick="Player.next()" title="Próximo"
+                class="btn btn-ghost btn-sm btn-square text-[#b3b3b3] hover:text-white transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 18l8.5-6L6 6v12zm2-8.14L11.03 12 8 14.14V9.86zM16 6h2v12h-2z"/>
+          </svg>
+        </button>
+
+        <button id="btn-repeat" onclick="Player.cycleRepeat()" title="Repetir"
+                class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors relative">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span id="badge-repeat-one"
+                class="absolute -top-0.5 -right-0.5 text-[9px] font-bold text-[#1db954] hidden leading-none">1</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 w-full">
+        <span id="current-time" class="text-[#b3b3b3] text-[11px] w-8 text-right tabular-nums">0:00</span>
+        <input id="seek-bar" type="range" min="0" max="100" value="0" step="0.1"
+               class="flex-1 h-1 rounded-full cursor-pointer accent-white"
+               oninput="Player.seekTo(this.value)" />
+        <span id="total-time" class="text-[#b3b3b3] text-[11px] w-8 tabular-nums">0:00</span>
+      </div>
+    </div>
+
+    <!-- DIREITA — volume + ações -->
+    <div class="hidden sm:flex items-center gap-2 w-[30%] justify-end min-w-0">
+
+      {% if user.is_authenticated %}
+      <button onclick="openModalPlaylist(Player.getQueue()[Player.getQueueIdx()]?.id)"
+              title="Adicionar à playlist"
+              class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17H3m6-5H3m6-5H3M17 3v18m-4-4l4 4 4-4"/>
+        </svg>
+      </button>
+      {% endif %}
+
+      <a href="{% url 'album:tv' %}" title="Modo TV"
+         class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>
+        </svg>
+      </a>
+
+      <button id="btn-mute" onclick="Player.toggleMute()" title="Silenciar"
+              class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white shrink-0 transition-colors">
+        <svg id="icon-vol-on"  class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15.536 8.464a5 5 0 010 7.072M12 6.252c-.93.714-2.386 1.39-3.879 1.844v7.808c1.493.454 2.948 1.13 3.879 1.844 1.036.794 2.121.542 2.121-.75V7.002c0-1.293-1.085-1.545-2.121-.75z"/>
+        </svg>
+        <svg id="icon-vol-off" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+        </svg>
+      </button>
+      <input id="volume-bar" type="range" min="0" max="100" value="80" step="1"
+             class="w-24 h-1 rounded-full cursor-pointer accent-white"
+             oninput="Player.setVolume(this.value / 100)" />
+    </div>
+
+  </footer>
+
+  <!-- ══════════════════════════════════════════════════ MODAIS GLOBAIS -->
+
+  {# Modal: Adicionar à Playlist #}
+  <dialog id="modal-add-playlist" class="modal">
+    <div class="modal-box bg-[#1e1e1e] border border-[#333] max-w-sm w-full">
+      <h3 class="text-white font-bold text-lg mb-4">Adicionar à playlist</h3>
+      <div id="modal-playlist-list" class="space-y-1 max-h-64 overflow-y-auto mb-4">
+        <p class="text-[#b3b3b3] text-sm text-center py-4">Carregando...</p>
+      </div>
+      <button onclick="openModalCriarPlaylist()"
+              class="w-full btn btn-ghost border border-[#535353] text-[#b3b3b3] hover:text-white rounded-xl text-sm gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/>
+        </svg>
+        Nova playlist
+      </button>
+      <div class="modal-action mt-3">
+        <form method="dialog"><button class="btn btn-ghost btn-sm text-[#b3b3b3]">Fechar</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button></button></form>
+  </dialog>
+
+  {# Modal: Criar Playlist #}
+  <dialog id="modal-criar-playlist" class="modal">
+    <div class="modal-box bg-[#1e1e1e] border border-[#333] max-w-sm w-full">
+      <h3 class="text-white font-bold text-lg mb-4">Nova playlist</h3>
+      <div class="ms-form space-y-3">
+        <div>
+          <label>Nome</label>
+          <input id="nova-pl-nome" type="text" placeholder="Minha playlist" class="w-full">
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="nova-pl-publica" type="checkbox" class="checkbox checkbox-sm border-[#535353]">
+          <span class="text-[#b3b3b3] text-sm">Pública</span>
+        </label>
+      </div>
+      <div class="modal-action mt-4 gap-2">
+        <button onclick="criarPlaylist()" class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full">
+          Criar
+        </button>
+        <form method="dialog"><button class="btn btn-ghost btn-sm text-[#b3b3b3]">Cancelar</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button></button></form>
+  </dialog>
+
+  {# Modal: Compartilhar #}
+  <dialog id="modal-compartilhar" class="modal">
+    <div class="modal-box bg-[#1e1e1e] border border-[#333] max-w-sm w-full">
+      <h3 class="text-white font-bold text-lg mb-4">Compartilhar</h3>
+      <div class="flex gap-2 mb-4">
+        <input id="compartilhar-url" type="text" readonly
+               class="flex-1 bg-[#282828] border border-[#444] text-white rounded-lg px-3 py-2 text-sm outline-none">
+        <button onclick="_copiarLink()"
+                id="btn-copiar"
+                class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-lg px-4 text-sm">
+          Copiar
+        </button>
+      </div>
+      <div id="compartilhar-qr" class="hidden text-center">
+        <img id="qr-img" src="" alt="QR Code" class="w-40 h-40 mx-auto rounded-xl border border-[#333] bg-white p-1">
+        <p class="text-[#b3b3b3] text-xs mt-2">Escaneie para abrir no celular</p>
+      </div>
+      <div class="modal-action mt-4">
+        <form method="dialog"><button class="btn btn-ghost btn-sm text-[#b3b3b3]">Fechar</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button></button></form>
+  </dialog>
+
+  {# Modal: Criar Coleção #}
+  <dialog id="modal-criar-colecao" class="modal">
+    <div class="modal-box bg-[#1e1e1e] border border-[#333] max-w-sm w-full">
+      <h3 class="text-white font-bold text-lg mb-4">Nova coleção</h3>
+      <div class="ms-form space-y-3">
+        <div>
+          <label>Nome</label>
+          <input id="nova-col-nome" type="text" placeholder="Minha coleção">
+        </div>
+        <div>
+          <label>Descrição (opcional)</label>
+          <textarea id="nova-col-desc" rows="2" placeholder="Ex: Álbuns dos anos 80..."></textarea>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="nova-col-publica" type="checkbox" class="checkbox checkbox-sm border-[#535353]">
+          <span class="text-[#b3b3b3] text-sm">Pública</span>
+        </label>
+      </div>
+      <div class="modal-action mt-4 gap-2">
+        <button onclick="criarColecao()"
+                class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full">
+          Criar
+        </button>
+        <form method="dialog"><button class="btn btn-ghost btn-sm text-[#b3b3b3]">Cancelar</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button></button></form>
+  </dialog>
+
+  {# Modal: Criar Lista de Favoritos #}
+  <dialog id="modal-criar-lista" class="modal">
+    <div class="modal-box bg-[#1e1e1e] border border-[#333] max-w-sm w-full">
+      <h3 class="text-white font-bold text-lg mb-4">Nova lista de favoritos</h3>
+      <div class="ms-form space-y-3">
+        <div>
+          <label>Nome</label>
+          <input id="nova-lista-nome" type="text" placeholder="Minha lista">
+        </div>
+        <div>
+          <label>Tipo</label>
+          <select id="nova-lista-tipo">
+            <option value="mista">Mista (músicas + álbuns)</option>
+            <option value="musicas">Apenas músicas</option>
+            <option value="albuns">Apenas álbuns</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="nova-lista-publica" type="checkbox" class="checkbox checkbox-sm border-[#535353]">
+          <span class="text-[#b3b3b3] text-sm">Pública</span>
+        </label>
+      </div>
+      <div class="modal-action mt-4 gap-2">
+        <button onclick="criarLista()"
+                class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full">
+          Criar
+        </button>
+        <form method="dialog"><button class="btn btn-ghost btn-sm text-[#b3b3b3]">Cancelar</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button></button></form>
+  </dialog>
+
+  <!-- ══════════════════════════════════════════════════ PLAYER JS -->
+  <script>
+  const IS_AUTH = {{ user.is_authenticated|lower }};
+  const CSRF    = '{{ csrf_token }}';
+
+  const Player = (() => {
+    const audio   = document.getElementById('audio-engine');
+    const seekBar = document.getElementById('seek-bar');
+    const volBar  = document.getElementById('volume-bar');
+
+    let playing  = false;
+    let muted    = false;
+    let shuffle  = false;
+    let repeat   = 'none';
+    let curtida  = false;
+    let musicaId = null;
+
+    let _queue    = [];
+    let _queueIdx = -1;
+    let _historicoTimer = null;
+    let _estadoTimer    = null;
+
+    const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+    /* ── Init ── */
+    audio.volume = 0.8;
+    _loadQueue();
+    if (IS_AUTH) _loadEstado();
+
+    /* ── Eventos do áudio ── */
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration) return;
+      seekBar.value = (audio.currentTime / audio.duration) * 100;
+      document.getElementById('current-time').textContent = fmt(audio.currentTime);
+    });
+
+    audio.addEventListener('loadedmetadata', () => {
+      document.getElementById('total-time').textContent = fmt(audio.duration);
+    });
+
+    audio.addEventListener('ended', () => {
+      if (IS_AUTH && musicaId)
+        _patchHistorico(musicaId, { posicao_segundos: 0, concluida: true });
+      if (repeat === 'one') {
+        audio.currentTime = 0;
+        audio.play();
+      } else {
+        const nextIdx = _queueIdx >= _queue.length - 1 ? (repeat === 'all' ? 0 : -1) : _queueIdx + 1;
+        if (nextIdx >= 0) _playIndex(nextIdx);
+        else _setPlaying(false);
+      }
+    });
+
+    /* ── Helpers internos ── */
+    function _setPlaying(v) {
+      playing = v;
+      document.getElementById('icon-play').classList.toggle('hidden', v);
+      document.getElementById('icon-pause').classList.toggle('hidden', !v);
+    }
+
+    function _setCover(src, fallback) {
+      const el = document.getElementById('player-cover');
+      if (src) {
+        el.innerHTML = `<img src="${src}" class="w-full h-full object-cover" alt="">`;
+        el.style.backgroundColor = '';
+      } else {
+        el.style.backgroundColor = fallback || '#282828';
+        const letra = (document.getElementById('player-title').textContent || '?')[0].toUpperCase();
+        el.innerHTML = `<span class="text-white font-bold text-xl">${letra}</span>`;
+      }
+    }
+
+    function _setCurtidaUI(v) {
+      curtida = v;
+      const icon = document.getElementById('icon-curtir');
+      if (icon) {
+        icon.setAttribute('fill',   v ? '#1db954' : 'none');
+        icon.setAttribute('stroke', v ? '#1db954' : 'currentColor');
+      }
+    }
+
+    /* ── API helpers ── */
+    function _patchHistorico(id, data) {
+      fetch(`/api/historico/${id}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify(data),
+      }).catch(() => {});
+    }
+
+    function _startHistoricoTracking() {
+      clearInterval(_historicoTimer);
+      if (!IS_AUTH || !musicaId) return;
+      _historicoTimer = setInterval(() => {
+        if (playing && musicaId)
+          _patchHistorico(musicaId, { posicao_segundos: Math.floor(audio.currentTime) });
+      }, 5000);
+    }
+
+    function _saveEstado() {
+      clearTimeout(_estadoTimer);
+      _estadoTimer = setTimeout(() => {
+        if (!IS_AUTH) return;
+        fetch('/api/player/estado/', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({
+            musica_atual:      musicaId,
+            posicao_segundos:  Math.floor(audio.currentTime),
+            volume:            audio.volume,
+            modo_repeticao:    repeat,
+            modo_aleatorio:    shuffle,
+          }),
+        }).catch(() => {});
+      }, 1000);
+    }
+
+    async function _loadEstado() {
+      try {
+        const res = await fetch('/api/player/estado/');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (typeof d.volume === 'number') {
+          audio.volume = d.volume;
+          if (volBar) volBar.value = d.volume * 100;
+        }
+        if (d.modo_repeticao) {
+          repeat = d.modo_repeticao;
+          const btn   = document.getElementById('btn-repeat');
+          const badge = document.getElementById('badge-repeat-one');
+          if (btn && repeat !== 'none') {
+            btn.classList.replace('text-[#b3b3b3]', 'text-[#1db954]');
+            if (badge) badge.classList.toggle('hidden', repeat !== 'one');
+            audio.loop = (repeat === 'one');
+          }
+        }
+        if (d.modo_aleatorio) {
+          shuffle = d.modo_aleatorio;
+          const btn = document.getElementById('btn-shuffle');
+          if (btn && shuffle) btn.classList.replace('text-[#b3b3b3]', 'text-[#1db954]');
+        }
+      } catch {}
+    }
+
+    async function _checkCurtida(id) {
+      if (!IS_AUTH || !id) return;
+      try {
+        const res = await fetch(`/api/curtidas/${id}/`);
+        if (res.ok) _setCurtidaUI((await res.json()).curtiu);
+      } catch {}
+    }
+
+    /* ── Fila (localStorage) ── */
+    function _loadQueue() {
+      try {
+        _queue    = JSON.parse(localStorage.getItem('ms_queue') || '[]');
+        _queueIdx = parseInt(localStorage.getItem('ms_queue_idx') || '-1', 10);
+      } catch { _queue = []; _queueIdx = -1; }
+    }
+
+    function _saveQueue() {
+      localStorage.setItem('ms_queue', JSON.stringify(_queue));
+      localStorage.setItem('ms_queue_idx', String(_queueIdx));
+    }
+
+    /* Normaliza qualquer forma de track para {src,title,artist,cover,id} */
+    function _norm(a, b, c, d, e, f) {
+      if (a && typeof a === 'object') {
+        return {
+          src:    a.url    || a.src    || '',
+          title:  a.titulo || a.title  || '',
+          artist: a.artista|| a.artist || '',
+          cover:  a.capa   || a.cover  || '',
+          id:     a.id     || null,
+        };
+      }
+      return { src: a||'', title: b||'', artist: c||'', cover: d||'', id: f||null };
+    }
+
+    function _playIndex(idx) {
+      if (idx < 0 || idx >= _queue.length) return;
+      _queueIdx = idx;
+      _saveQueue();
+      const t = _norm(_queue[idx]);
+      _doPlay(t.src, t.title, t.artist, t.cover, t.id);
+    }
+
+    function _doPlay(src, title, artist, cover, id) {
+      musicaId = id || null;
+      audio.src = src;
+      document.getElementById('player-title').textContent  = title  || '—';
+      document.getElementById('player-artist').textContent = artist || '—';
+      _setCover(cover, '');
+      seekBar.value = 0;
+      document.getElementById('current-time').textContent = '0:00';
+      document.getElementById('total-time').textContent   = '0:00';
+      audio.play()
+        .then(() => {
+          _setPlaying(true);
+          if (IS_AUTH && musicaId) {
+            _patchHistorico(musicaId, { posicao_segundos: 0 });
+            _checkCurtida(musicaId);
+            _startHistoricoTracking();
+            _saveEstado();
+          }
+        })
+        .catch(console.error);
+    }
+
+    /* ── API pública ── */
+    return {
+      play(a, b, c, d, e, f) {
+        const t = _norm(a, b, c, d, e, f);
+        const existingIdx = t.id ? _queue.findIndex(q => (q.id||q.id) == t.id) : -1;
+        if (existingIdx >= 0) {
+          _queueIdx = existingIdx;
+        } else {
+          _queue.unshift(t);
+          if (_queue.length > 50) _queue.pop();
+          _queueIdx = 0;
+        }
+        _saveQueue();
+        _doPlay(t.src, t.title, t.artist, t.cover, t.id);
+      },
+
+      addToQueue(a, b, c, d, e, f) {
+        const t = _norm(a, b, c, d, e, f);
+        if (t.id && _queue.find(q => q.id == t.id)) return;
+        _queue.push(t);
+        _saveQueue();
+      },
+
+      setQueue(items, startIdx) {
+        _queue    = items.map(i => _norm(i));
+        _queueIdx = startIdx || 0;
+        _saveQueue();
+        if (_queue.length > 0) _playIndex(_queueIdx);
+      },
+
+      togglePlay() {
+        if (!audio.src) return;
+        if (playing) { audio.pause(); _setPlaying(false); }
+        else { audio.play().then(() => _setPlaying(true)); }
+      },
+
+      seekTo(pct) {
+        if (audio.duration) audio.currentTime = (pct / 100) * audio.duration;
+      },
+
+      seekBy(seconds) {
+        if (audio.duration)
+          audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + seconds));
+      },
+
+      setVolume(v) {
+        audio.volume = v;
+        muted = (v === 0);
+        if (volBar) volBar.value = v * 100;
+        document.getElementById('icon-vol-on').classList.toggle('hidden', muted);
+        document.getElementById('icon-vol-off').classList.toggle('hidden', !muted);
+        _saveEstado();
+      },
+
+      toggleMute() {
+        muted = !muted;
+        audio.muted = muted;
+        document.getElementById('icon-vol-on').classList.toggle('hidden', muted);
+        document.getElementById('icon-vol-off').classList.toggle('hidden', !muted);
+      },
+
+      toggleShuffle() {
+        shuffle = !shuffle;
+        const btn = document.getElementById('btn-shuffle');
+        btn.classList.toggle('text-[#1db954]', shuffle);
+        btn.classList.toggle('text-[#b3b3b3]', !shuffle);
+        _saveEstado();
+      },
+
+      cycleRepeat() {
+        const cycle = { none: 'one', one: 'all', all: 'none' };
+        repeat = cycle[repeat];
+        const btn   = document.getElementById('btn-repeat');
+        const badge = document.getElementById('badge-repeat-one');
+        const active = repeat !== 'none';
+        btn.classList.toggle('text-[#1db954]', active);
+        btn.classList.toggle('text-[#b3b3b3]', !active);
+        badge.classList.toggle('hidden', repeat !== 'one');
+        audio.loop = (repeat === 'one');
+        _saveEstado();
+      },
+
+      async toggleCurtir() {
+        if (!IS_AUTH || !musicaId) return;
+        try {
+          const method = curtida ? 'DELETE' : 'POST';
+          const res = await fetch(`/api/curtidas/${musicaId}/`, {
+            method,
+            headers: { 'X-CSRFToken': CSRF },
+          });
+          if (res.ok) _setCurtidaUI((await res.json()).curtiu);
+        } catch {}
+      },
+
+      prev() {
+        if (_queue.length === 0) return;
+        _playIndex(_queueIdx <= 0 ? _queue.length - 1 : _queueIdx - 1);
+      },
+
+      next() {
+        if (_queue.length === 0) return;
+        if (shuffle) {
+          _playIndex(Math.floor(Math.random() * _queue.length));
+        } else {
+          _playIndex(_queueIdx >= _queue.length - 1 ? 0 : _queueIdx + 1);
+        }
+      },
+
+      getQueue()    { return _queue; },
+      getQueueIdx() { return _queueIdx; },
+
+      setRadioMode(active) {
+        const badge = document.getElementById('radio-badge');
+        if (!badge) return;
+        if (active) badge.classList.replace('hidden', 'flex');
+        else        badge.classList.replace('flex', 'hidden');
+      },
+    };
+  })();
+
+  /* ── Atalhos de teclado ── */
+  document.addEventListener('keydown', e => {
+    const tag = document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.code  === 'Space')      { e.preventDefault(); Player.togglePlay(); }
+    if (e.key   === 'ArrowLeft'  && e.shiftKey) { e.preventDefault(); Player.prev(); }
+    if (e.key   === 'ArrowRight' && e.shiftKey) { e.preventDefault(); Player.next(); }
+    if (e.key   === 'ArrowLeft'  && !e.shiftKey) { e.preventDefault(); Player.seekBy(-5); }
+    if (e.key   === 'ArrowRight' && !e.shiftKey) { e.preventDefault(); Player.seekBy(5);  }
+    if (e.key   === 'm' || e.key === 'M') Player.toggleMute();
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('search-input').focus();
+    }
+  });
+
+  /* ── Sidebar mobile ── */
+  function toggleSidebar() {
+    const sb      = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const open    = sb.classList.toggle('-translate-x-full');
+    overlay.classList.toggle('hidden', open);
+  }
+
+  /* ── Busca live com dropdown ── */
+  let _searchTimer;
+  const _skeletonRow = () => `
+    <div class="flex items-center gap-3 px-4 py-2">
+      <div class="w-9 h-9 rounded bg-[#3a3a3a] animate-pulse flex-shrink-0"></div>
+      <div class="flex-1 space-y-1.5 min-w-0">
+        <div class="h-3 bg-[#3a3a3a] rounded animate-pulse w-3/4"></div>
+        <div class="h-2 bg-[#3a3a3a] rounded animate-pulse w-1/2"></div>
+      </div>
+    </div>`;
+  document.getElementById('search-input').addEventListener('input', e => {
+    const dropdown = document.getElementById('search-dropdown');
+    clearTimeout(_searchTimer);
+    const q = e.target.value.trim();
+    if (q.length < 2) { dropdown.classList.add('hidden'); return; }
+    dropdown.innerHTML = `<div class="py-2">${_skeletonRow()}${_skeletonRow()}${_skeletonRow()}</div>`;
+    dropdown.classList.remove('hidden');
+    _searchTimer = setTimeout(async () => {
+      try {
+        const res  = await fetch(`/api/busca/?q=${encodeURIComponent(q)}`);
+        if (!res.ok) throw new Error();
+        _renderSearchDropdown(await res.json());
+        dropdown.classList.remove('hidden');
+      } catch { dropdown.classList.add('hidden'); }
+    }, 300);
+  });
+
+  document.addEventListener('click', e => {
+    if (!document.getElementById('search-input').contains(e.target))
+      document.getElementById('search-dropdown').classList.add('hidden');
+  });
+
+  function _renderSearchDropdown(data) {
+    const dd = document.getElementById('search-dropdown');
+    let html = '';
+
+    if (data.musicas && data.musicas.length) {
+      html += `<p class="text-[#b3b3b3] text-[11px] uppercase tracking-wider font-semibold px-4 pt-3 pb-1">Músicas</p>`;
+      data.musicas.forEach(m => {
+        const capa = m.imagem_exibicao
+          ? `<img src="${m.imagem_exibicao}" class="w-9 h-9 rounded object-cover flex-shrink-0">`
+          : `<div class="w-9 h-9 rounded flex-shrink-0 flex items-center justify-center bg-[#333]"><svg class="w-4 h-4 text-white/40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg></div>`;
+        html += `<div class="flex items-center gap-3 px-4 py-1.5 hover:bg-[#333] cursor-pointer transition"
+                      onclick="Player.play('${m.arquivo_musical}','${(m.musica||'').replace(/'/g,"\\'")}','${(m.artista_nome||'').replace(/'/g,"\\'")}','${m.imagem_exibicao||''}','',${m.id});document.getElementById('search-dropdown').classList.add('hidden');">
+          ${capa}
+          <div class="min-w-0">
+            <p class="text-white text-sm truncate">${m.musica}</p>
+            <p class="text-[#b3b3b3] text-xs truncate">${m.artista_nome||''} · ${m.album_nome||''}</p>
+          </div>
+          <span class="text-[#b3b3b3] text-xs shrink-0">${m.duracao_formatada||''}</span>
+        </div>`;
+      });
+    }
+
+    if (data.artistas && data.artistas.length) {
+      html += `<p class="text-[#b3b3b3] text-[11px] uppercase tracking-wider font-semibold px-4 pt-3 pb-1">Artistas</p>`;
+      data.artistas.forEach(a => {
+        const foto = a.imagem_exibicao
+          ? `<img src="${a.imagem_exibicao}" class="w-9 h-9 rounded-full object-cover flex-shrink-0">`
+          : `<div class="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-sm text-white" style="background:${a.cor_fallback||'#333'}">${(a.nome||'?')[0].toUpperCase()}</div>`;
+        html += `<a href="/artista/${a.slug}/" class="flex items-center gap-3 px-4 py-1.5 hover:bg-[#333] transition"
+                    onclick="document.getElementById('search-dropdown').classList.add('hidden')">
+          ${foto}
+          <div class="min-w-0">
+            <p class="text-white text-sm truncate">${a.nome}</p>
+            <p class="text-[#b3b3b3] text-xs">${a.total_albuns} álbuns</p>
+          </div>
+        </a>`;
+      });
+    }
+
+    if (data.albuns && data.albuns.length) {
+      html += `<p class="text-[#b3b3b3] text-[11px] uppercase tracking-wider font-semibold px-4 pt-3 pb-1">Álbuns</p>`;
+      data.albuns.forEach(al => {
+        const capa = al.imagem_exibicao
+          ? `<img src="${al.imagem_exibicao}" class="w-9 h-9 rounded object-cover flex-shrink-0">`
+          : `<div class="w-9 h-9 rounded flex-shrink-0" style="background:${al.cor_fallback||'#333'}"></div>`;
+        html += `<a href="/album/${al.slug}/" class="flex items-center gap-3 px-4 py-1.5 hover:bg-[#333] transition"
+                    onclick="document.getElementById('search-dropdown').classList.add('hidden')">
+          ${capa}
+          <div class="min-w-0">
+            <p class="text-white text-sm truncate">${al.nome_album}</p>
+            <p class="text-[#b3b3b3] text-xs truncate">${al.artista_nome||''}</p>
+          </div>
+        </a>`;
+      });
+    }
+
+    if (!html) {
+      html = `<div class="px-4 py-6 text-center">
+        <svg class="w-8 h-8 text-[#535353] mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+        </svg>
+        <p class="text-[#b3b3b3] text-sm">Nenhum resultado para <strong class="text-white">"${data.query}"</strong></p>
+      </div>`;
+    } else {
+      html += `<div class="border-t border-[#333] mt-2 mb-1"></div>
+               <a href="/busca/?q=${encodeURIComponent(data.query)}"
+                  class="block text-center text-[#1db954] text-xs py-2 hover:underline"
+                  onclick="document.getElementById('search-dropdown').classList.add('hidden')">
+                 Ver todos os resultados
+               </a>`;
+    }
+
+    dd.innerHTML = html;
+  }
+  </script>
+
+  {% block extra_js %}{% endblock %}
+
+  <!-- ══════════════════════════════════════════════════ MODAIS JS -->
+  {% if user.is_authenticated %}
+  <script>
+  let _modalMusicaId = null;
+
+  /* ── Modal Adicionar à Playlist ── */
+  async function openModalPlaylist(musicaId) {
+    if (!musicaId) return;
+    _modalMusicaId = musicaId;
+    const modal = document.getElementById('modal-add-playlist');
+    const list  = document.getElementById('modal-playlist-list');
+    modal.showModal();
+    list.innerHTML = '<p class="text-[#b3b3b3] text-sm text-center py-4">Carregando...</p>';
+    try {
+      const res = await fetch('/api/playlists/?page_size=50');
+      const data = await res.json();
+      const playlists = data.results || data;
+      if (!playlists.length) {
+        list.innerHTML = '<p class="text-[#b3b3b3] text-sm text-center py-4">Nenhuma playlist criada ainda.</p>';
+        return;
+      }
+      list.innerHTML = playlists.map(pl => `
+        <button onclick="adicionarNaPlaylist(${pl.id}, this)"
+                class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/10 transition text-left group">
+          <div class="w-10 h-10 rounded bg-[#282828] flex items-center justify-center flex-shrink-0">
+            ${pl.imagem
+              ? `<img src="${pl.imagem}" class="w-full h-full object-cover rounded">`
+              : `<svg class="w-5 h-5 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1019 17V8h3V6h-5z"/></svg>`
+            }
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-white text-sm truncate">${pl.nome}</p>
+            <p class="text-[#b3b3b3] text-xs">${pl.total_faixas} faixas</p>
+          </div>
+        </button>
+      `).join('');
+    } catch {
+      list.innerHTML = '<p class="text-red-400 text-sm text-center py-4">Erro ao carregar playlists.</p>';
+    }
+  }
+
+  async function adicionarNaPlaylist(playlistId, btn) {
+    if (!_modalMusicaId) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/playlist-itens/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ playlist: playlistId, musica: _modalMusicaId, ordem: 999 }),
+      });
+      if (res.ok || res.status === 400) {
+        btn.innerHTML = '<span class="text-[#1db954] text-sm">✓ Adicionada</span>';
+        setTimeout(() => document.getElementById('modal-add-playlist').close(), 800);
+      }
+    } catch { btn.disabled = false; }
+  }
+
+  /* ── Modal Criar Playlist ── */
+  function openModalCriarPlaylist() {
+    document.getElementById('modal-add-playlist').close();
+    document.getElementById('modal-criar-playlist').showModal();
+  }
+
+  async function criarPlaylist() {
+    const nome    = document.getElementById('nova-pl-nome').value.trim();
+    const publica = document.getElementById('nova-pl-publica').checked;
+    if (!nome) return;
+    try {
+      const res = await fetch('/api/playlists/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ nome, publica }),
+      });
+      if (res.ok) {
+        const pl = await res.json();
+        document.getElementById('modal-criar-playlist').close();
+        if (_modalMusicaId) openModalPlaylist(_modalMusicaId);
+      }
+    } catch {}
+  }
+
+  /* ── Modal Compartilhar ── */
+  function openModalCompartilhar(url, tipo, ref) {
+    document.getElementById('compartilhar-url').value = url || location.href;
+    const qrDiv = document.getElementById('compartilhar-qr');
+    const qrImg = document.getElementById('qr-img');
+    if (tipo && ref) {
+      qrImg.src = `/qr/${tipo}/${ref}/`;
+      qrDiv.classList.remove('hidden');
+    } else {
+      qrDiv.classList.add('hidden');
+      qrImg.src = '';
+    }
+    document.getElementById('modal-compartilhar').showModal();
+  }
+
+  async function _copiarLink() {
+    const url = document.getElementById('compartilhar-url').value;
+    const btn = document.getElementById('btn-copiar');
+    try {
+      await navigator.clipboard.writeText(url);
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = 'Copiar'; }, 2000);
+    } catch {
+      document.getElementById('compartilhar-url').select();
+    }
+  }
+
+  /* ── Modal Criar Coleção ── */
+  function openModalCriarColecao() {
+    document.getElementById('modal-criar-colecao').showModal();
+  }
+
+  async function criarColecao() {
+    const nome    = document.getElementById('nova-col-nome').value.trim();
+    const desc    = document.getElementById('nova-col-desc').value.trim();
+    const publica = document.getElementById('nova-col-publica').checked;
+    if (!nome) return;
+    try {
+      const res = await fetch('/api/colecoes/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ nome, descricao: desc, publica }),
+      });
+      if (res.ok) {
+        document.getElementById('modal-criar-colecao').close();
+        document.getElementById('nova-col-nome').value = '';
+        document.getElementById('nova-col-desc').value = '';
+        location.reload();
+      }
+    } catch {}
+  }
+
+  /* ── Modal Criar Lista de Favoritos ── */
+  function openModalCriarLista() {
+    document.getElementById('modal-criar-lista').showModal();
+  }
+
+  async function criarLista() {
+    const nome    = document.getElementById('nova-lista-nome').value.trim();
+    const tipo    = document.getElementById('nova-lista-tipo').value;
+    const publica = document.getElementById('nova-lista-publica').checked;
+    if (!nome) return;
+    try {
+      const res = await fetch('/api/favoritos/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ nome, tipo, publica }),
+      });
+      if (res.ok) {
+        document.getElementById('modal-criar-lista').close();
+        document.getElementById('nova-lista-nome').value = '';
+        location.reload();
+      }
+    } catch {}
+  }
+  </script>
+  {% endif %}
+
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  </script>
+</body>
 </html>

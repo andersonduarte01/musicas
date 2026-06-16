@@ -1,67 +1,45 @@
 {% extends 'base/base.html' %}
-{% load static %}
-{% load crispy_forms_tags %}
-{% block titulo %}Gênero{% endblock %}
-{% block estilo %}
-<script src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha384-GNFwBvfVxBkLMJpYMOABq3c+d3KnQxudP/mGPkzpZSTYykLBNsZEnG2D9G/X/+7D" crossorigin="anonymous" async></script>
-<style>
-.gallery_product {
-    margin-bottom: 30px;
-    position: relative;
-}
+{% block titulo %}{{ albuns.0.estilo|default:"Gênero" }}{% endblock %}
 
-.gallery_product .texto {
-    color: #fff;
-    margin: 0;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-}
-
-@media (max-width: 767px) {
-    /* Estilos específicos para telas menores */
-    .gallery_product .texto {
-        font-size: 16px; /* Tamanho de fonte menor para telas menores */
-        top: 40%; /* Ajuste de posicionamento para telas menores */
-    }
-}
-</style>
-
-{% endblock %}
 {% block conteudo %}
-<div class="container-fluid">
-     <div class="gallery_product">
-        <a data-toggle="modal" data-target="#exampleModal" href="#" ><img class="img-fluid" src="{% static  'images/bg.png'%}"></a>
-        <h1 class="texto title fw-bold">{{albuns.0.estilo}}</h1>
-     </div>
-</div>
-<div class="container-fluid" style="margin-top:20px;">
-  <div class="row" data-masonry='{"percentPosition": true }'>
-{% for album in albuns %}
-    <div class="col-sm-6 col-lg-4 mb-4">
-      <div class="card">
-        {% if  album.imagem %}
-        <img class="img-thumbnail" src="{{album.capa.thumbnail.url}}">
-        {% else %}
-        <img class="img-thumbnail" src="{% static 'images/music.jpg'%}">
-        {% endif %}
-        <div class="card-body">
-          <h5 class="card-title">{{album}}</h5>
-          <p class="card-text">{{album.cantor}}</p>
-          <p class="card-text">{{album.estilo}}</p>
-          <div class="d-grid gap-2">
-            <a href="{% url 'album:musicas' album=album.id %}" class="btn btn-block btn-outline-success btn-sm ">Ver Álbum</a>
-            {% if user.is_authenticated %}
-            <a href="{% url 'album:arquivos_musicais' album=album.id %}" class="btn btn-block btn-outline-primary btn-sm ">Adicionar Músicas</a>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-    </div>
-{% empty %}
-    <p>Vazio</p>
-{% endfor %}
+<div class="space-y-6 pb-6">
+
+  <div class="flex items-center gap-3">
+    <a href="{% url 'album:lista_estilos' %}" class="text-[#b3b3b3] hover:text-white transition">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </a>
+    <h1 class="text-white text-2xl font-bold">{{ albuns.0.estilo|default:"Gênero" }}</h1>
   </div>
+
+  {% if albuns %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+    {% for album in albuns %}
+    <div class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition group">
+      <a href="{% url 'album:album_detail' slug=album.slug %}" class="block">
+        <div class="aspect-square rounded-lg overflow-hidden mb-3">
+          {% if album.capa %}
+          <img src="{{ album.capa.thumbnail.url }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" alt="{{ album.nome_album }}">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center rounded-lg" style="background:{{ album.cor_fallback }}">
+            <svg class="w-10 h-10 text-white/40" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/>
+            </svg>
+          </div>
+          {% endif %}
+        </div>
+        <p class="text-white text-sm font-semibold truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate mt-0.5">{{ album.artista.nome }}</p>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-20">
+    <p class="text-[#b3b3b3]">Nenhum álbum neste gênero.</p>
+  </div>
+  {% endif %}
+
 </div>
 {% endblock %}

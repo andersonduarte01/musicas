@@ -1,72 +1,187 @@
 {% extends 'base/base.html' %}
 {% load static %}
-{% block titulo %}Home{% endblock %}
-{% block estilo %}
-<link rel="stylesheet" type="text/css" href="{% static 'carousel/carousel.css' %}">
+{% block titulo %}Início{% endblock %}
 
-{% endblock %}
 {% block conteudo %}
+<div class="space-y-10 pb-6">
 
-<div id="myCarousel" class="carousel slide" data-bs-ride="carousel">
-    <div class="carousel-indicators">
-        <button type="button" data-bs-target="#myCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-        <button type="button" data-bs-target="#myCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
-    </div>
-    <div class="carousel-inner">
-        <div class="carousel-item active">
-            <img src="{% static 'images/guitar.jpg' %}" alt="">
-            <div class="container">
-                <div class="carousel-caption text-start">
-                    <h1>Internacional</h1>
-                    <p>Lista de álbuns que são sucessos <br>internacionais</p>
-                    <p><a class="btn btn-lg btn-primary" href="#">Ver Álbuns</a></p>
-                </div>
-            </div>
+  {# ── Continue ouvindo (só logado) ───────────────────────────────────────── #}
+  {% if user.is_authenticated and continuar_ouvindo %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Continue ouvindo</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {% for h in continuar_ouvindo %}
+      <div class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition cursor-pointer group"
+           onclick="Player.play('{{ h.musica.arquivo_musical.url }}','{{ h.musica.musica|escapejs }}','{{ h.musica.album.artista.nome|escapejs }}','{% if h.musica.album.capa %}{{ h.musica.album.capa.thumbnail.url }}{% endif %}','{{ h.musica.album.cor_fallback }}',{{ h.musica.id }})">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2 relative">
+          {% if h.musica.album.capa %}
+          <img src="{{ h.musica.album.capa.thumbnail.url }}" class="w-full h-full object-cover">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center" style="background:{{ h.musica.album.cor_fallback }}">
+            <svg class="w-8 h-8 text-white/50" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg>
+          </div>
+          {% endif %}
         </div>
-        <div class="carousel-item">
-            <img src="{% static 'images/guitar.jpg' %}" alt="">
-            <div class="container">
-                <div class="carousel-caption text-start">
-                    <h1>Nacionais</h1>
-                    <p>Os álbuns que são os maiores sucessos nacionais.
-                        <br>Venha conferir</p>
-                    <p><a class="btn btn-lg btn-primary" href="#">Ver Álbuns</a></p>
-                </div>
-            </div>
-        </div>
+        <p class="text-white text-xs font-medium truncate">{{ h.musica.musica }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ h.musica.album.artista.nome }}</p>
+      </div>
+      {% endfor %}
     </div>
-    <button class="carousel-control-prev" type="button" data-bs-target="#myCarousel" data-bs-slide="prev">
-        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-        <span class="visually-hidden">Previous</span>
-    </button>
-    <button class="carousel-control-next" type="button" data-bs-target="#myCarousel" data-bs-slide="next">
-        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-        <span class="visually-hidden">Next</span>
-    </button>
-</div>
-<div class="container bg-white">
-    <h1 class="display-6 text-center text-primary">Álbuns Recentes</h1>
-</div>
-<div class="album py-5 bg-light">
-    <div class="container bg-white">
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
-            {% for album in albuns %}
-            <div class="col">
-                <div class="card shadow-sm">
-                    <img src="{{album.capa.thumbnail.url}}">
-                    <div class="card-body">
-                        <h6 class="card-text text-center fw-semibold text-primary">{{album}}</h6>
-                                <div class="d-grid gap-2">
-                                    <a href="{% url 'album:musicas' album=album.id %}" class="btn btn-block btn-outline-primary btn-sm ">Ver Álbum</a>
-                                 </div>
-                    </div>
-                </div>
-            </div>
-            {% empty %}
-            <p>Vazio..</p>
-            {% endfor %}
-        </div>
-    </div>
-</div>
+  </section>
+  {% endif %}
 
+  {# ── Recentemente adicionados ────────────────────────────────────────────── #}
+  {% if albuns_recentes %}
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-white text-xl font-bold">Recentemente adicionados</h2>
+      <a href="{% url 'album:lista_albuns' %}" class="text-[#1db954] text-sm hover:underline">Ver tudo</a>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      {% for album in albuns_recentes %}
+      <a href="{% url 'album:album_detail' slug=album.slug %}" class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2">
+          {% if album.capa %}
+          <img src="{{ album.capa.thumbnail.url }}" class="w-full h-full object-cover group-hover:scale-105 transition">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center rounded-lg" style="background:{{ album.cor_fallback }}">
+            <svg class="w-8 h-8 text-white/50" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg>
+          </div>
+          {% endif %}
+        </div>
+        <p class="text-white text-xs font-medium truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ album.artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Mais ouvidas ────────────────────────────────────────────────────────── #}
+  {% if mais_ouvidas %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Mais ouvidas</h2>
+    <div class="bg-[#1e1e1e] rounded-xl overflow-hidden">
+      {% for musica in mais_ouvidas %}
+      <div class="flex items-center gap-3 px-4 py-2 hover:bg-[#282828] transition cursor-pointer"
+           onclick="Player.play('{{ musica.arquivo_musical.url }}','{{ musica.musica|escapejs }}','{{ musica.album.artista.nome|escapejs }}','{% if musica.album.capa %}{{ musica.album.capa.thumbnail.url }}{% endif %}','{{ musica.album.cor_fallback }}',{{ musica.id }})">
+        <span class="text-[#b3b3b3] text-sm w-5 text-center">{{ forloop.counter }}</span>
+        {% if musica.album.capa %}
+        <img src="{{ musica.album.capa.thumbnail.url }}" class="w-10 h-10 rounded object-cover flex-shrink-0">
+        {% else %}
+        <div class="w-10 h-10 rounded flex-shrink-0 flex items-center justify-center" style="background:{{ musica.album.cor_fallback }}">
+          <svg class="w-5 h-5 text-white/50" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg>
+        </div>
+        {% endif %}
+        <div class="flex-1 min-w-0">
+          <p class="text-white text-sm truncate">{{ musica.musica }}</p>
+          <p class="text-[#b3b3b3] text-xs truncate">{{ musica.album.artista.nome }}</p>
+        </div>
+        <span class="text-[#b3b3b3] text-xs">{{ musica.duracao_formatada }}</span>
+        <span class="text-[#b3b3b3] text-xs">{{ musica.total_reprod }} ×</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Artistas em destaque ────────────────────────────────────────────────── #}
+  {% if artistas_destaque %}
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-white text-xl font-bold">Artistas em destaque</h2>
+      <a href="{% url 'album:explorar' %}" class="text-[#1db954] text-sm hover:underline">Explorar</a>
+    </div>
+    <div class="grid grid-cols-3 sm:grid-cols-6 gap-4">
+      {% for artista in artistas_destaque %}
+      <a href="{% url 'album:artista_detail' slug=artista.slug %}" class="flex flex-col items-center gap-2 group">
+        <div class="w-20 h-20 rounded-full overflow-hidden">
+          {% if artista.foto %}
+          <img src="{{ artista.foto.thumbnail.url }}" class="w-full h-full object-cover group-hover:scale-105 transition">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center" style="background:{{ artista.cor_fallback }}">
+            <span class="text-white text-2xl font-bold">{{ artista.nome|first }}</span>
+          </div>
+          {% endif %}
+        </div>
+        <p class="text-white text-xs text-center truncate w-full">{{ artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Gêneros ─────────────────────────────────────────────────────────────── #}
+  {% if estilos_destaque %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Gêneros</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      {% for estilo in estilos_destaque %}
+      <a href="{% url 'album:genero' estilo=estilo.estilo %}" class="rounded-xl p-4 flex flex-col justify-end min-h-[80px] hover:opacity-90 transition" style="background:{{ estilo.cor_fallback }}">
+        <p class="text-white font-bold text-sm leading-tight">{{ estilo.estilo }}</p>
+        <p class="text-white/70 text-xs">{{ estilo.total }} álbuns</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Novidades ───────────────────────────────────────────────────────────── #}
+  {% if novidades %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Novidades</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {% for album in novidades %}
+      <a href="{% url 'album:album_detail' slug=album.slug %}" class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2">
+          {% if album.capa %}
+          <img src="{{ album.capa.thumbnail.url }}" class="w-full h-full object-cover group-hover:scale-105 transition">
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center rounded-lg" style="background:{{ album.cor_fallback }}">
+            <svg class="w-8 h-8 text-white/50" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg>
+          </div>
+          {% endif %}
+        </div>
+        <p class="text-white text-xs font-medium truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ album.artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Tags populares ──────────────────────────────────────────────────────── #}
+  {% if tags_populares %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Tags populares</h2>
+    <div class="flex flex-wrap gap-2">
+      {% for tag in tags_populares %}
+      <span class="badge rounded-full px-3 py-1 text-xs font-medium text-white cursor-pointer hover:opacity-80 transition"
+            style="background:{{ tag.cor_exibicao }}">
+        {{ tag.nome }}
+      </span>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Estatísticas ────────────────────────────────────────────────────────── #}
+  <section class="border-t border-[#333] pt-8">
+    <div class="grid grid-cols-3 gap-4 text-center">
+      <div>
+        <p class="text-[#1db954] text-3xl font-bold">{{ stats.total_musicas }}</p>
+        <p class="text-[#b3b3b3] text-sm mt-1">Músicas</p>
+      </div>
+      <div>
+        <p class="text-[#1db954] text-3xl font-bold">{{ stats.total_albuns }}</p>
+        <p class="text-[#b3b3b3] text-sm mt-1">Álbuns</p>
+      </div>
+      <div>
+        <p class="text-[#1db954] text-3xl font-bold">{{ stats.total_artistas }}</p>
+        <p class="text-[#b3b3b3] text-sm mt-1">Artistas</p>
+      </div>
+    </div>
+  </section>
+
+</div>
 {% endblock %}

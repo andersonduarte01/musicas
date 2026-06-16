@@ -1,0 +1,169 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block titulo %}Biblioteca{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-10 pb-6">
+
+  <div class="flex items-center justify-between">
+    <h1 class="text-white text-2xl font-bold">Sua Biblioteca</h1>
+    <div class="flex gap-2">
+      <button onclick="openModalCriarColecao()"
+              class="btn btn-sm btn-ghost border border-[#535353] text-[#b3b3b3] hover:text-white hover:border-white rounded-full gap-1.5 text-xs">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/>
+        </svg>
+        Coleção
+      </button>
+      <button onclick="openModalCriarPlaylist()"
+              class="btn btn-sm bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full gap-1.5 text-xs">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/>
+        </svg>
+        Playlist
+      </button>
+    </div>
+  </div>
+
+  {# ── Playlists ─────────────────────────────────────────────────────────────── #}
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-white text-lg font-semibold">Playlists</h2>
+      <span class="text-[#b3b3b3] text-xs">{{ playlists|length }} no total</span>
+    </div>
+    {% if playlists %}
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      {% for pl in playlists %}
+      <a href="{% url 'album:playlist_detail' pk=pl.id %}"
+         class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2 bg-[#282828] flex items-center justify-center">
+          {% if pl.imagem %}
+          <img src="{{ pl.imagem.thumbnail.url }}" class="w-full h-full object-cover group-hover:opacity-80 transition">
+          {% else %}
+          <svg class="w-8 h-8 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1019 17V8h3V6h-5z"/>
+          </svg>
+          {% endif %}
+        </div>
+        <p class="text-white text-xs font-medium truncate group-hover:text-[#1db954] transition">{{ pl.nome }}</p>
+        <p class="text-[#b3b3b3] text-xs">{{ pl.total_faixas }} faixas</p>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-[#1e1e1e] rounded-2xl p-10 text-center">
+      <div class="w-14 h-14 rounded-full bg-[#282828] flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-[#535353]" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1019 17V8h3V6h-5z"/>
+        </svg>
+      </div>
+      <p class="text-white font-medium mb-1">Nenhuma playlist ainda</p>
+      <p class="text-[#b3b3b3] text-sm mb-5">Crie sua primeira playlist para organizar suas músicas favoritas.</p>
+      <button onclick="openModalCriarPlaylist()"
+              class="btn btn-sm bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full px-6">
+        Criar playlist
+      </button>
+    </div>
+    {% endif %}
+  </section>
+
+  {# ── Coleções ──────────────────────────────────────────────────────────────── #}
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-white text-lg font-semibold">Coleções</h2>
+      <span class="text-[#b3b3b3] text-xs">{{ colecoes|length }} no total</span>
+    </div>
+    {% if colecoes %}
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      {% for col in colecoes %}
+      <a href="{% url 'album:colecao_detail' pk=col.id %}"
+         class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2 bg-[#282828] flex items-center justify-center">
+          {% if col.imagem %}
+          <img src="{{ col.imagem.thumbnail.url }}" class="w-full h-full object-cover group-hover:opacity-80 transition">
+          {% else %}
+          <svg class="w-8 h-8 text-[#b3b3b3]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+          </svg>
+          {% endif %}
+        </div>
+        <p class="text-white text-xs font-medium truncate group-hover:text-[#1db954] transition">{{ col.nome }}</p>
+        <p class="text-[#b3b3b3] text-xs">{{ col.total_itens }} itens</p>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-[#1e1e1e] rounded-2xl p-10 text-center">
+      <div class="w-14 h-14 rounded-full bg-[#282828] flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-[#535353]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+        </svg>
+      </div>
+      <p class="text-white font-medium mb-1">Nenhuma coleção ainda</p>
+      <p class="text-[#b3b3b3] text-sm mb-5">Organize álbuns e músicas por tema — décadas, estilos, humor.</p>
+      <button onclick="openModalCriarColecao()"
+              class="btn btn-sm btn-outline border-[#535353] text-white hover:border-white rounded-full px-6">
+        Criar coleção
+      </button>
+    </div>
+    {% endif %}
+  </section>
+
+  {# ── Histórico recente ────────────────────────────────────────────────────── #}
+  {% if historico %}
+  <section>
+    <h2 class="text-white text-lg font-semibold mb-4">Ouvido recentemente</h2>
+    <div class="bg-[#1e1e1e] rounded-2xl overflow-hidden">
+      {% for h in historico %}
+      <div class="flex items-center gap-3 px-4 py-2.5 hover:bg-[#282828] transition cursor-pointer group border-b border-[#333] last:border-0"
+           onclick="Player.play({
+             url:    '{{ h.musica.arquivo_musical.url }}',
+             id:     {{ h.musica.id }},
+             titulo: '{{ h.musica.musica|escapejs }}',
+             artista:'{{ h.musica.album.artista.nome|escapejs }}',
+             album:  '{{ h.musica.album.nome_album|escapejs }}',
+             capa:   '{% if h.musica.album.capa %}{{ h.musica.album.capa.thumbnail.url }}{% endif %}'
+           })">
+        {% if h.musica.album.capa %}
+        <img src="{{ h.musica.album.capa.thumbnail.url }}"
+             class="w-10 h-10 rounded-lg object-cover flex-shrink-0">
+        {% else %}
+        <div class="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center"
+             style="background:{{ h.musica.album.cor_fallback }}">
+          <svg class="w-5 h-5 text-white/50" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/>
+          </svg>
+        </div>
+        {% endif %}
+        <div class="flex-1 min-w-0">
+          <p class="text-white text-sm truncate">{{ h.musica.musica }}</p>
+          <p class="text-[#b3b3b3] text-xs truncate">{{ h.musica.album.artista.nome }} · {{ h.musica.album.nome_album }}</p>
+        </div>
+        <button onclick="event.stopPropagation(); openModalPlaylist({{ h.musica.id }})"
+                class="opacity-0 group-hover:opacity-100 btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17H3m6-5H3m6-5H3M17 3v18m-4-4l4 4 4-4"/>
+          </svg>
+        </button>
+        <span class="text-[#b3b3b3] text-xs shrink-0 tabular-nums">{{ h.musica.duracao_formatada }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <section>
+    <h2 class="text-white text-lg font-semibold mb-4">Ouvido recentemente</h2>
+    <div class="bg-[#1e1e1e] rounded-2xl p-10 text-center">
+      <p class="text-[#b3b3b3] text-sm">Nenhuma reprodução ainda. Comece ouvindo algo!</p>
+      <a href="{% url 'album:explorar' %}"
+         class="btn btn-sm bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full mt-4 inline-flex">
+        Explorar músicas
+      </a>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}

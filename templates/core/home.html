@@ -1,0 +1,157 @@
+{% extends 'base/base.html' %}
+{% load static album_tags %}
+{% block titulo %}Início{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-10 pb-6">
+
+  {# ── Continue ouvindo (só logado) ───────────────────────────────────────── #}
+  {% if user.is_authenticated and continuar_ouvindo %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Continue ouvindo</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {% for h in continuar_ouvindo %}
+      <div class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition cursor-pointer group"
+           onclick="Player.play('{{ h.musica.arquivo_musical.url }}','{{ h.musica.musica|escapejs }}','{{ h.musica.album.artista.nome|escapejs }}','{% if h.musica.album.capa %}{{ h.musica.album.capa.thumbnail.url }}{% endif %}','{{ h.musica.album.cor_fallback }}',{{ h.musica.id }})">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2">
+          {% album_cover h.musica.album size="full" %}
+        </div>
+        <p class="text-white text-xs font-medium truncate">{{ h.musica.musica }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ h.musica.album.artista.nome }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Recentemente adicionados ────────────────────────────────────────────── #}
+  {% if albuns_recentes %}
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-white text-xl font-bold">Recentemente adicionados</h2>
+      <a href="{% url 'album:lista_albuns' %}" class="text-[#1db954] text-sm hover:underline">Ver tudo</a>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      {% for album in albuns_recentes %}
+      <a href="{% url 'album:album_detail' slug=album.slug %}" class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2">
+          {% album_cover album size="full" %}
+        </div>
+        <p class="text-white text-xs font-medium truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ album.artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Mais ouvidas ────────────────────────────────────────────────────────── #}
+  {% if mais_ouvidas %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Mais ouvidas</h2>
+    <div class="bg-[#1e1e1e] rounded-xl overflow-hidden">
+      {% for musica in mais_ouvidas %}
+      <div class="flex items-center gap-3 px-4 py-2 hover:bg-[#282828] transition cursor-pointer"
+           onclick="Player.play('{{ musica.arquivo_musical.url }}','{{ musica.musica|escapejs }}','{{ musica.album.artista.nome|escapejs }}','{% if musica.album.capa %}{{ musica.album.capa.thumbnail.url }}{% endif %}','{{ musica.album.cor_fallback }}',{{ musica.id }})">
+        <span class="text-[#b3b3b3] text-sm w-5 text-center">{{ forloop.counter }}</span>
+        {% album_cover musica.album size="sm" %}
+        <div class="flex-1 min-w-0">
+          <p class="text-white text-sm truncate">{{ musica.musica }}</p>
+          <p class="text-[#b3b3b3] text-xs truncate">{{ musica.album.artista.nome }}</p>
+        </div>
+        <span class="text-[#b3b3b3] text-xs">{{ musica.duracao_formatada }}</span>
+        <span class="text-[#b3b3b3] text-xs">{{ musica.total_reprod }} ×</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Artistas em destaque ────────────────────────────────────────────────── #}
+  {% if artistas_destaque %}
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-white text-xl font-bold">Artistas em destaque</h2>
+      <a href="{% url 'album:explorar' %}" class="text-[#1db954] text-sm hover:underline">Explorar</a>
+    </div>
+    <div class="grid grid-cols-3 sm:grid-cols-6 gap-4">
+      {% for artista in artistas_destaque %}
+      <a href="{% url 'album:artista_detail' slug=artista.slug %}" class="flex flex-col items-center gap-2 group">
+        <div class="w-20 h-20 rounded-full overflow-hidden">
+          {% artista_cover artista size="full" %}
+        </div>
+        <p class="text-white text-xs text-center truncate w-full group-hover:text-[#1db954] transition">{{ artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Gêneros ─────────────────────────────────────────────────────────────── #}
+  {% if estilos_destaque %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Gêneros</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      {% for estilo in estilos_destaque %}
+      <a href="{% url 'album:genero' estilo=estilo.estilo %}" class="rounded-xl p-4 flex flex-col justify-end min-h-[80px] hover:opacity-90 transition" style="background:{{ estilo.cor_fallback }}">
+        <p class="text-white font-bold text-sm leading-tight">{{ estilo.estilo }}</p>
+        <p class="text-white/70 text-xs">{{ estilo.total }} álbuns</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Novidades ───────────────────────────────────────────────────────────── #}
+  {% if novidades %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Novidades</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {% for album in novidades %}
+      <a href="{% url 'album:album_detail' slug=album.slug %}" class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2">
+          {% album_cover album size="full" %}
+        </div>
+        <p class="text-white text-xs font-medium truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ album.artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Tags populares ──────────────────────────────────────────────────────── #}
+  {% if tags_populares %}
+  <section>
+    <h2 class="text-white text-xl font-bold mb-4">Tags populares</h2>
+    <div class="flex flex-wrap gap-2">
+      {% for tag in tags_populares %}
+      <span class="badge rounded-full px-3 py-1 text-xs font-medium text-white cursor-pointer hover:opacity-80 transition"
+            style="background:{{ tag.cor_exibicao }}">
+        {{ tag.nome }}
+      </span>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Estatísticas ────────────────────────────────────────────────────────── #}
+  <section class="border-t border-[#333] pt-8">
+    <div class="grid grid-cols-3 gap-4 text-center">
+      <div>
+        <p class="text-[#1db954] text-3xl font-bold">{{ stats.total_musicas }}</p>
+        <p class="text-[#b3b3b3] text-sm mt-1">Músicas</p>
+      </div>
+      <div>
+        <p class="text-[#1db954] text-3xl font-bold">{{ stats.total_albuns }}</p>
+        <p class="text-[#b3b3b3] text-sm mt-1">Álbuns</p>
+      </div>
+      <div>
+        <p class="text-[#1db954] text-3xl font-bold">{{ stats.total_artistas }}</p>
+        <p class="text-[#b3b3b3] text-sm mt-1">Artistas</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
