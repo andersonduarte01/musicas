@@ -1,0 +1,64 @@
+{% extends 'base/base.html' %}
+{% block titulo %}{{ lista.nome }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6 pb-6">
+
+  <div class="flex gap-6 items-end flex-wrap">
+    <div class="w-32 h-32 flex-shrink-0 rounded-xl bg-gradient-to-br from-[#1db954] to-[#0d7a38] flex items-center justify-center shadow-2xl">
+      <svg class="w-14 h-14 text-black" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest mb-1">Lista de Favoritos</p>
+      <h1 class="text-white text-3xl font-bold truncate">{{ lista.nome }}</h1>
+      <p class="text-[#b3b3b3] text-sm mt-2">
+        <a href="{% url 'album:perfil_usuario' pk=lista.usuario.id %}"
+           class="text-white hover:underline">{{ lista.usuario.nome }}</a>
+        · {{ lista.total_itens }} item{{ lista.total_itens|pluralize:"s" }}
+      </p>
+    </div>
+  </div>
+
+  {% if itens %}
+  <div class="bg-[#0a0a0a] rounded-xl overflow-hidden">
+    {% for item in itens %}
+    {% if item.musica %}
+    <div class="flex items-center gap-4 px-4 py-3 hover:bg-white/5 transition group cursor-pointer border-b border-[#333]/30 last:border-0"
+         onclick="Player.play({
+           url:    '{{ item.musica.arquivo_musical.url }}',
+           id:     {{ item.musica.id }},
+           titulo: '{{ item.musica.musica|escapejs }}',
+           artista:'{{ item.musica.album.artista.nome|escapejs }}',
+           album:  '{{ item.musica.album.nome_album|escapejs }}',
+           capa:   '{{ item.musica.album.capa|album_thumb }}'
+         })">
+      <img src="{{ item.musica.album.capa|album_thumb }}" alt="" class="w-10 h-10 rounded object-cover flex-shrink-0">
+      <div class="flex-1 min-w-0">
+        <p class="text-white text-sm truncate">{{ item.musica.musica }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ item.musica.album.artista.nome }}</p>
+      </div>
+      <svg class="w-4 h-4 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>
+    </div>
+    {% elif item.album %}
+    <a href="{% url 'album:album_detail' slug=item.album.slug %}"
+       class="flex items-center gap-4 px-4 py-3 hover:bg-white/5 transition border-b border-[#333]/30 last:border-0">
+      <img src="{{ item.album.capa|album_thumb }}" alt="" class="w-10 h-10 rounded object-cover flex-shrink-0">
+      <div class="flex-1 min-w-0">
+        <p class="text-white text-sm truncate">{{ item.album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ item.album.artista.nome }}</p>
+      </div>
+      <span class="badge badge-xs bg-[#333] text-[#b3b3b3] border-0">Álbum</span>
+    </a>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-center text-[#b3b3b3] py-16">Esta lista está vazia.</p>
+  {% endif %}
+
+</div>
+{% endblock %}

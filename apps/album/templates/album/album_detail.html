@@ -1,0 +1,238 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block titulo %}{{ album.nome_album }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6 pb-6">
+
+  {# ── Header ───────────────────────────────────────────────────────────────── #}
+  <div class="flex gap-6 items-end">
+    <div class="w-40 h-40 flex-shrink-0 rounded-xl overflow-hidden shadow-2xl">
+      <img src="{{ album.capa|album_thumb }}" class="w-full h-full object-cover">
+    </div>
+    <div class="min-w-0">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest mb-1">Álbum</p>
+      <h1 class="text-white text-3xl font-bold truncate">{{ album.nome_album }}</h1>
+      <a href="{% url 'album:artista_detail' slug=album.artista.slug %}" class="text-[#1db954] font-semibold hover:underline">
+        {{ album.artista.nome }}
+      </a>
+      <span class="text-[#b3b3b3] mx-2">·</span>
+      <span class="text-[#b3b3b3] text-sm">{% if album.ano_lancamento %}{{ album.ano_lancamento }}{% endif %}</span>
+      <span class="text-[#b3b3b3] mx-2">·</span>
+      <span class="text-[#b3b3b3] text-sm">{{ album.total_faixas }} faixas</span>
+      {% if album.estilo %}
+      <span class="text-[#b3b3b3] mx-2">·</span>
+      <span class="text-[#b3b3b3] text-sm">{{ album.estilo.estilo }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── Ações ────────────────────────────────────────────────────────────────── #}
+  <div class="flex items-center gap-3">
+    <button id="btn-play-album"
+            onclick="_playAlbum()"
+            class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full px-8">
+      Reproduzir
+    </button>
+    <button onclick="_iniciarRadio()"
+            class="btn btn-outline border-[#535353] hover:border-white text-white rounded-full gap-2">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20 12V6H4v6a8 8 0 0 0 16 0zm-8 6a6 6 0 0 1-6-6H6a6 6 0 0 0 12 0h-.003A6 6 0 0 1 12 18zM1 6h22v2H1z"/></svg>
+      Rádio
+    </button>
+    <a href="{% url 'album:tv_album' slug=album.slug %}"
+       class="btn btn-ghost border-[#535353] hover:border-white text-[#b3b3b3] hover:text-white rounded-full gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>
+      </svg>
+      Modo TV
+    </a>
+    <button onclick="openModalCompartilhar('{{ request.build_absolute_uri }}','album','{{ album.slug }}')"
+            class="btn btn-ghost btn-square text-[#b3b3b3] hover:text-white rounded-full">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+    </button>
+  </div>
+
+  {# ── Tags ─────────────────────────────────────────────────────────────────── #}
+  {% if album.tags.all %}
+  <div class="flex flex-wrap gap-2">
+    {% for tag in album.tags.all %}
+    <a href="{% url 'album:tag_detail' slug=tag.slug %}"
+       class="badge rounded-full px-3 py-1 text-xs text-white hover:opacity-80 transition" style="background:{{ tag.cor_exibicao }}">{{ tag.nome }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── Faixas ───────────────────────────────────────────────────────────────── #}
+  <div class="bg-[#1e1e1e] rounded-xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-[#333] grid grid-cols-[auto_1fr_auto_auto_auto] gap-3 text-[#b3b3b3] text-xs uppercase tracking-wider">
+      <span class="w-5">#</span>
+      <span>Título</span>
+      <span class="hidden sm:block">Reprod.</span>
+      <span></span>
+      <span>Duração</span>
+    </div>
+    {% for musica in musicas %}
+    <div class="grid grid-cols-[auto_1fr_auto_auto_auto] gap-3 items-center px-4 py-2 hover:bg-[#282828] transition cursor-pointer group border-b border-[#333]/20 last:border-0"
+         onclick="Player.play({
+           url:    '{{ musica.arquivo_musical.url }}',
+           id:     {{ musica.id }},
+           titulo: '{{ musica.musica|escapejs }}',
+           artista:'{{ album.artista.nome|escapejs }}',
+           album:  '{{ album.nome_album|escapejs }}',
+           capa:   '{{ album.capa|album_thumb }}'
+         })">
+      <span class="text-[#b3b3b3] text-sm w-5 text-center group-hover:hidden tabular-nums">
+        {% if curtidas_ids and musica.id in curtidas_ids %}
+        <svg class="w-4 h-4 text-[#1db954] inline" fill="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        {% else %}
+        {{ musica.numero_faixa }}
+        {% endif %}
+      </span>
+      <svg class="w-4 h-4 text-white hidden group-hover:block" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <div class="min-w-0">
+        <p class="text-white text-sm truncate">{{ musica.musica }}</p>
+        {% if musica.tags.all %}
+        <div class="flex gap-1 mt-0.5">
+          {% for tag in musica.tags.all %}<span class="text-xs px-1 rounded text-white/70" style="background:{{ tag.cor_exibicao }}40">{{ tag.nome }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <span class="text-[#b3b3b3] text-xs hidden sm:block tabular-nums">{{ musica.total_reprod }}</span>
+      {% if user.is_authenticated %}
+      <div class="opacity-0 group-hover:opacity-100 flex items-center gap-1">
+        <button onclick="event.stopPropagation(); openModalPlaylist({{ musica.id }})"
+                class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition"
+                title="Adicionar à playlist">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17H3m6-5H3m6-5H3M17 3v18m-4-4l4 4 4-4"/>
+          </svg>
+        </button>
+        <button onclick="event.stopPropagation(); downloadOffline({{ musica.id }}, this)"
+                class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition"
+                title="Salvar offline">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+        </button>
+      </div>
+      {% else %}
+      <span></span>
+      {% endif %}
+      <span class="text-[#b3b3b3] text-xs tabular-nums">{{ musica.duracao_formatada }}</span>
+    </div>
+    {% empty %}
+    <p class="text-[#b3b3b3] px-4 py-6 text-center">Nenhuma faixa disponível.</p>
+    {% endfor %}
+  </div>
+
+  {# ── Mais do artista ──────────────────────────────────────────────────────── #}
+  {% if outros_albuns %}
+  <section>
+    <h2 class="text-white text-lg font-bold mb-3">Mais de {{ album.artista.nome }}</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {% for outro in outros_albuns %}
+      <a href="{% url 'album:album_detail' slug=outro.slug %}" class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block group">
+        <div class="aspect-square rounded-lg overflow-hidden mb-2">
+          <img src="{{ outro.capa|album_thumb }}" class="w-full h-full object-cover group-hover:scale-105 transition">
+        </div>
+        <p class="text-white text-xs font-medium truncate">{{ outro.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs">{% if outro.ano_lancamento %}{{ outro.ano_lancamento }}{% endif %}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Recomendações ───────────────────────────────────────────────────────── #}
+  <section id="recomendacoes-section" class="hidden space-y-6">
+    <div id="mais-do-artista"></div>
+    <div id="semelhantes"></div>
+  </section>
+
+</div>
+
+{% block extra_js %}
+<script>
+const ALBUM_ID   = {{ album.id }};
+const ALBUM_SLUG = '{{ album.slug }}';
+
+const _faixas = [
+  {% for m in musicas %}
+  {
+    id:     {{ m.id }},
+    url:    '{{ m.arquivo_musical.url }}',
+    titulo: '{{ m.musica|escapejs }}',
+    artista:'{{ album.artista.nome|escapejs }}',
+    album:  '{{ album.nome_album|escapejs }}',
+    capa:   '{{ album.capa|album_thumb }}'
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+function _playAlbum() {
+  if (_faixas.length) Player.setQueue(_faixas, 0);
+}
+
+async function _iniciarRadio() {
+  try {
+    const res = await fetch('/api/radio/gerar/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ tipo: 'album', id: ALBUM_ID }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const tracks = data.fila.map(m => ({
+      id:     m.id,
+      url:    m.arquivo_musical,
+      titulo: m.musica,
+      artista:m.artista_nome,
+      album:  m.album_nome,
+      capa:   '',
+    }));
+    Player.setQueue(tracks, 0);
+    Player.setRadioMode(true);
+  } catch {}
+}
+
+async function _carregarRecomendacoes() {
+  try {
+    const res  = await fetch(`/api/recomendacoes/album/${ALBUM_ID}/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const sec  = document.getElementById('recomendacoes-section');
+    sec.classList.remove('hidden');
+    _renderSecao('mais-do-artista', 'Mais do artista', data.mais_do_artista);
+    _renderSecao('semelhantes', 'Álbuns semelhantes', data.semelhantes);
+  } catch {}
+}
+
+function _renderSecao(elId, titulo, albuns) {
+  if (!albuns || !albuns.length) return;
+  const el = document.getElementById(elId);
+  el.innerHTML = `
+    <h2 class="text-white text-lg font-bold mb-3">${titulo}</h2>
+    <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+      ${albuns.map(a => `
+        <a href="/album/${a.slug}/" class="group bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block">
+          ${a.capa
+            ? `<img src="${a.capa}" alt="${a.nome}" class="w-full aspect-square rounded-lg object-cover mb-2 group-hover:opacity-80 transition">`
+            : `<div class="w-full aspect-square rounded-lg bg-[#282828] flex items-center justify-center mb-2">
+                 <svg class="w-8 h-8 text-[#535353]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg>
+               </div>`
+          }
+          <p class="text-white text-xs font-semibold truncate">${a.nome}</p>
+          <p class="text-[#b3b3b3] text-xs truncate">${a.artista}</p>
+        </a>
+      `).join('')}
+    </div>
+  `;
+}
+
+document.addEventListener('DOMContentLoaded', _carregarRecomendacoes);
+</script>
+{% endblock %}
+{% endblock %}

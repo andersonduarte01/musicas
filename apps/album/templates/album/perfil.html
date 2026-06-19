@@ -1,0 +1,286 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block titulo %}{{ perfil.nome }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6 pb-6">
+
+  {# ── Header ───────────────────────────────────────────────────────────────── #}
+  <div class="flex gap-6 items-end flex-wrap">
+    <div class="w-28 h-28 flex-shrink-0 rounded-full overflow-hidden shadow-xl">
+      {% if perfil.foto_perfil %}
+      <img src="{{ perfil.foto_perfil|thumb }}" class="w-full h-full object-cover">
+      {% else %}
+      <div class="w-full h-full flex items-center justify-center text-white text-3xl font-bold"
+           style="background:{{ perfil.cor_fallback|default:'#535353' }}">
+        {{ perfil.nome|first|upper }}
+      </div>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest mb-1">Perfil</p>
+      <h1 class="text-white text-2xl font-bold truncate">{{ perfil.nome }}</h1>
+      <p class="text-[#b3b3b3] text-sm">{{ perfil.email }}</p>
+      <div class="flex flex-wrap gap-4 mt-2 text-sm text-[#b3b3b3]">
+        <span><strong class="text-white">{{ total_musicas_ouvidas }}</strong> músicas ouvidas</span>
+        <span><strong class="text-white">{{ total_curtidas }}</strong> curtidas</span>
+        <span><strong class="text-white">{{ total_playlists }}</strong> playlists</span>
+        <span><strong class="text-white">{{ total_downloads }}</strong> downloads</span>
+        <span><strong class="text-white">{{ total_colecoes }}</strong> coleções</span>
+      </div>
+    </div>
+    {% if request.user == perfil %}
+    <a href="{% url 'users:editar' %}"
+       class="btn btn-outline btn-sm rounded-full text-[#b3b3b3] border-[#555] hover:text-white hover:border-white self-end">
+      Editar perfil
+    </a>
+    {% endif %}
+  </div>
+
+  {# ── Bio ──────────────────────────────────────────────────────────────────── #}
+  {% if perfil.bio %}
+  <p class="text-[#b3b3b3] leading-relaxed max-w-2xl">{{ perfil.bio }}</p>
+  {% endif %}
+
+  {# ── Destaques ────────────────────────────────────────────────────────────── #}
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+    {% if artista_mais_ouvido %}
+    <div class="bg-[#1e1e1e] rounded-xl p-4">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-wider mb-1">Artista favorito</p>
+      <p class="text-white font-semibold truncate">{{ artista_mais_ouvido.musica__album__artista__nome }}</p>
+      <p class="text-[#b3b3b3] text-xs">{{ artista_mais_ouvido.total }} reproduções</p>
+    </div>
+    {% endif %}
+    {% if genero_favorito %}
+    <div class="bg-[#1e1e1e] rounded-xl p-4">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-wider mb-1">Gênero favorito</p>
+      <p class="text-white font-semibold truncate">{{ genero_favorito.musica__album__estilo__estilo|default:"—" }}</p>
+      <p class="text-[#b3b3b3] text-xs">{{ genero_favorito.total }} reproduções</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── Abas ─────────────────────────────────────────────────────────────────── #}
+  <div>
+    <div class="flex gap-6 border-b border-[#333] mb-4 overflow-x-auto">
+      {% for aba, label in abas %}
+      <button onclick="showTab('{{ aba }}')"
+              id="tab-btn-{{ aba }}"
+              class="tab-btn pb-3 text-sm font-medium whitespace-nowrap transition border-b-2 {% if forloop.first %}text-white border-white{% else %}text-[#b3b3b3] border-transparent hover:text-white{% endif %}">
+        {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+
+    {# Visão Geral #}
+    <div id="tab-geral" class="tab-panel space-y-6">
+      {% if historico_recente %}
+      <div>
+        <h3 class="text-white font-semibold mb-3">Ouvido recentemente</h3>
+        <div class="space-y-1">
+          {% for h in historico_recente %}
+          <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition cursor-pointer group"
+               onclick="Player.play({
+                 url:    '{{ h.musica.arquivo_musical.url }}',
+                 id:     {{ h.musica.id }},
+                 titulo: '{{ h.musica.musica|escapejs }}',
+                 artista:'{{ h.musica.album.artista.nome|escapejs }}',
+                 album:  '{{ h.musica.album.nome_album|escapejs }}',
+                 capa:   '{{ h.musica.album.capa|album_thumb }}'
+               })">
+            <img src="{{ h.musica.album.capa|album_thumb }}" alt="" class="w-10 h-10 rounded object-cover flex-shrink-0">
+            <div class="flex-1 min-w-0">
+              <p class="text-white text-sm truncate">{{ h.musica.musica }}</p>
+              <p class="text-[#b3b3b3] text-xs truncate">{{ h.musica.album.artista.nome }}</p>
+            </div>
+            <span class="text-[#b3b3b3] text-xs hidden group-hover:block">{{ h.ultima_reprod|timesince }} atrás</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if playlists %}
+      <div>
+        <h3 class="text-white font-semibold mb-3">Playlists</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {% for pl in playlists %}
+          <div class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition">
+            <div class="aspect-square rounded-lg bg-[#333] flex items-center justify-center mb-2">
+              {% if pl.imagem %}
+              <img src="{{ pl.imagem|thumb }}" class="w-full h-full object-cover rounded-lg">
+              {% else %}
+              <svg class="w-8 h-8 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1019 17V8h3V6h-5z"/>
+              </svg>
+              {% endif %}
+            </div>
+            <p class="text-white text-xs font-medium truncate">{{ pl.nome }}</p>
+            <p class="text-[#b3b3b3] text-xs">{{ pl.total_faixas }} faixas</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Histórico #}
+    <div id="tab-historico" class="tab-panel hidden space-y-1">
+      {% if historico_recente %}
+        {% for h in historico_recente %}
+        <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition cursor-pointer"
+             onclick="Player.play({
+               url:    '{{ h.musica.arquivo_musical.url }}',
+               id:     {{ h.musica.id }},
+               titulo: '{{ h.musica.musica|escapejs }}',
+               artista:'{{ h.musica.album.artista.nome|escapejs }}',
+               album:  '{{ h.musica.album.nome_album|escapejs }}',
+               capa:   '{{ h.musica.album.capa|album_thumb }}'
+             })">
+          <img src="{{ h.musica.album.capa|album_thumb }}" alt="" class="w-10 h-10 rounded object-cover flex-shrink-0">
+          <div class="flex-1 min-w-0">
+            <p class="text-white text-sm truncate">{{ h.musica.musica }}</p>
+            <p class="text-[#b3b3b3] text-xs truncate">{{ h.musica.album.artista.nome }} · {{ h.musica.album.nome_album }}</p>
+          </div>
+          <span class="text-[#b3b3b3] text-xs">{{ h.ultima_reprod|timesince }} atrás</span>
+        </div>
+        {% endfor %}
+      {% else %}
+      <p class="text-[#b3b3b3] py-10 text-center">Nenhuma reprodução ainda.</p>
+      {% endif %}
+    </div>
+
+    {# Curtidas #}
+    <div id="tab-curtidas" class="tab-panel hidden space-y-1">
+      {% if curtidas %}
+        {% for c in curtidas %}
+        <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition cursor-pointer"
+             onclick="Player.play({
+               url:    '{{ c.musica.arquivo_musical.url }}',
+               id:     {{ c.musica.id }},
+               titulo: '{{ c.musica.musica|escapejs }}',
+               artista:'{{ c.musica.album.artista.nome|escapejs }}',
+               album:  '{{ c.musica.album.nome_album|escapejs }}',
+               capa:   '{{ c.musica.album.capa|album_thumb }}'
+             })">
+          <img src="{{ c.musica.album.capa|album_thumb }}" alt="" class="w-10 h-10 rounded object-cover flex-shrink-0">
+          <div class="flex-1 min-w-0">
+            <p class="text-white text-sm truncate">{{ c.musica.musica }}</p>
+            <p class="text-[#b3b3b3] text-xs truncate">{{ c.musica.album.artista.nome }} · {{ c.musica.album.nome_album }}</p>
+          </div>
+          <svg class="w-4 h-4 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+          </svg>
+        </div>
+        {% endfor %}
+      {% else %}
+      <p class="text-[#b3b3b3] py-10 text-center">Nenhuma curtida ainda.</p>
+      {% endif %}
+    </div>
+
+    {# Downloads #}
+    <div id="tab-downloads" class="tab-panel hidden space-y-1">
+      {% if downloads %}
+        {% for d in downloads %}
+        <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition cursor-pointer"
+             onclick="Player.play({
+               url:    '{{ d.musica.arquivo_musical.url }}',
+               id:     {{ d.musica.id }},
+               titulo: '{{ d.musica.musica|escapejs }}',
+               artista:'{{ d.musica.album.artista.nome|escapejs }}',
+               album:  '{{ d.musica.album.nome_album|escapejs }}',
+               capa:   '{{ d.musica.album.capa|album_thumb }}'
+             })">
+          <img src="{{ d.musica.album.capa|album_thumb }}" alt="" class="w-10 h-10 rounded object-cover flex-shrink-0">
+          <div class="flex-1 min-w-0">
+            <p class="text-white text-sm truncate">{{ d.musica.musica }}</p>
+            <p class="text-[#b3b3b3] text-xs truncate">{{ d.musica.album.artista.nome }}</p>
+          </div>
+          <span class="text-[#b3b3b3] text-xs">{{ d.data_download|date:"d/m/y" }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+      <p class="text-[#b3b3b3] py-10 text-center">Nenhum download ainda.</p>
+      {% endif %}
+    </div>
+
+    {# Playlists #}
+    <div id="tab-playlists" class="tab-panel hidden">
+      {% if playlists %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {% for pl in playlists %}
+        <a href="{% url 'album:playlist_detail' pk=pl.id %}"
+           class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition group block">
+          <div class="aspect-square rounded-lg bg-[#333] flex items-center justify-center mb-2 overflow-hidden">
+            {% if pl.imagem %}
+            <img src="{{ pl.imagem|thumb }}" class="w-full h-full object-cover group-hover:opacity-80 transition">
+            {% else %}
+            <svg class="w-8 h-8 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1019 17V8h3V6h-5z"/>
+            </svg>
+            {% endif %}
+          </div>
+          <p class="text-white text-xs font-medium truncate group-hover:text-[#1db954] transition">{{ pl.nome }}</p>
+          <p class="text-[#b3b3b3] text-xs">{{ pl.total_faixas }} faixas</p>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-[#b3b3b3] py-10 text-center">Nenhuma playlist ainda.</p>
+      {% endif %}
+    </div>
+
+    {# Coleções #}
+    <div id="tab-colecoes" class="tab-panel hidden">
+      {% if colecoes %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {% for col in colecoes %}
+        <a href="{% url 'album:colecao_detail' pk=col.id %}"
+           class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition group block">
+          <div class="aspect-square rounded-lg bg-[#282828] flex items-center justify-center mb-2 overflow-hidden">
+            {% if col.imagem %}
+            <img src="{{ col.imagem|thumb }}" class="w-full h-full object-cover group-hover:opacity-80 transition">
+            {% else %}
+            <svg class="w-8 h-8 text-[#1db954]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+            </svg>
+            {% endif %}
+          </div>
+          <p class="text-white text-xs font-medium truncate group-hover:text-[#1db954] transition">{{ col.nome }}</p>
+          <p class="text-[#b3b3b3] text-xs">{{ col.total_itens }} itens</p>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-[#b3b3b3] py-10 text-center">Nenhuma coleção ainda.</p>
+      {% endif %}
+    </div>
+
+  </div>{# fim abas #}
+
+</div>
+
+{% block extra_js %}
+<script>
+const _ABAS = ['geral','historico','curtidas','downloads','playlists','colecoes'];
+
+function showTab(nome) {
+  _ABAS.forEach(a => {
+    document.getElementById(`tab-${a}`).classList.toggle('hidden', a !== nome);
+    const btn = document.getElementById(`tab-btn-${a}`);
+    if (btn) {
+      btn.classList.toggle('text-white',     a === nome);
+      btn.classList.toggle('border-white',   a === nome);
+      btn.classList.toggle('text-[#b3b3b3]', a !== nome);
+      btn.classList.toggle('border-transparent', a !== nome);
+    }
+  });
+  history.replaceState(null,'',`?aba=${nome}`);
+}
+
+// Restaurar aba da URL
+const _abaParam = new URLSearchParams(location.search).get('aba');
+if (_abaParam && _ABAS.includes(_abaParam)) showTab(_abaParam);
+</script>
+{% endblock %}
+{% endblock %}

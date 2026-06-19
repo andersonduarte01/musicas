@@ -1,0 +1,82 @@
+{% extends 'tv/base_tv.html' %}
+{% block titulo %}Modo TV{% endblock %}
+
+{% block content %}
+<div class="relative w-screen h-screen flex flex-col overflow-hidden">
+
+  {# Plano de fundo dinâmico #}
+  <div id="tv-bg" class="absolute inset-0 bg-cover bg-center transition-all duration-1000 blur-sm scale-105"
+       style="background-image: url('{% if albuns_recentes %}{{ albuns_recentes.0.capa.url }}{% endif %}')"></div>
+  <div class="absolute inset-0 bg-black/60"></div>
+
+  {# Header #}
+  <div class="relative z-10 flex items-center justify-between px-10 py-6">
+    <div class="flex items-center gap-3">
+      <svg class="w-8 h-8 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
+      </svg>
+      <span class="text-2xl font-bold tracking-tight">Modo TV</span>
+    </div>
+    <a href="/" class="text-white/60 hover:text-white transition text-sm">← Voltar ao app</a>
+  </div>
+
+  {# Conteúdo central #}
+  <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-10 gap-10">
+
+    {# Info da faixa atual #}
+    <div class="text-center">
+      <img id="tv-cover" src="" alt="Capa" class="w-32 h-32 rounded-2xl mx-auto shadow-2xl mb-6 object-cover hidden">
+      <p id="tv-title"  class="text-white text-4xl font-bold truncate max-w-3xl">Selecione um álbum</p>
+      <p id="tv-artist" class="text-white/70 text-xl mt-2"></p>
+      <p id="tv-album"  class="text-white/50 text-base mt-1"></p>
+    </div>
+
+    {# Progress bar #}
+    <div class="w-full max-w-2xl flex items-center gap-4">
+      <span id="tv-current" class="text-white/60 text-sm w-10 text-right">0:00</span>
+      <input id="tv-progress" type="range" value="0" min="0" step="0.5"
+             class="progress-bar flex-1 h-1 rounded-full cursor-pointer">
+      <span id="tv-duration" class="text-white/60 text-sm w-10">0:00</span>
+    </div>
+
+    {# Controles #}
+    <div class="flex items-center gap-8">
+      <button onclick="TV.prev()"
+              class="text-white/70 hover:text-white transition">
+        <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button onclick="TV.toggle()"
+              class="bg-white text-black rounded-full w-16 h-16 flex items-center justify-center hover:scale-105 transition">
+        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button onclick="TV.next()"
+              class="text-white/70 hover:text-white transition">
+        <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm2.5-6l5.5 3.9V8.1L8.5 12zM16 6h2v12h-2z"/></svg>
+      </button>
+      <button onclick="TV.toggleFullscreen()"
+              class="text-white/50 hover:text-white transition ml-8">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  {# Grade de álbuns recentes #}
+  <div class="relative z-10 px-10 pb-8">
+    <p class="text-white/50 text-xs uppercase tracking-widest mb-4">Álbuns recentes</p>
+    <div class="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+      {% for album in albuns_recentes %}
+      <a href="{% url 'album:tv_album' slug=album.slug %}"
+         class="flex-none w-28 group">
+        <img src="{{ album.capa|album_thumb }}" alt="{{ album.nome_album }}"
+             class="w-28 h-28 rounded-xl object-cover group-hover:opacity-80 transition shadow-lg">
+        <p class="text-white/70 text-xs mt-2 truncate group-hover:text-white transition">{{ album.nome_album }}</p>
+        <p class="text-white/40 text-xs truncate">{{ album.artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

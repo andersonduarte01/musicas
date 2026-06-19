@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}TV Mode{% endblock %} · Musicas</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4/dist/full.min.css" rel="stylesheet">
+
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; color: #fff; overflow: hidden; height: 100vh; }
+    .tv-overlay { background: linear-gradient(to top, rgba(0,0,0,.85) 0%, rgba(0,0,0,.3) 50%, transparent 100%); }
+    .progress-bar { -webkit-appearance: none; appearance: none; background: rgba(255,255,255,.3); }
+    .progress-bar::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #1db954; cursor: pointer; }
+    .progress-bar::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; }
+    @keyframes marquee { 0%{transform:translateX(100%)} 100%{transform:translateX(-100%)} }
+    .marquee { animation: marquee 18s linear infinite; white-space: nowrap; }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-black">
+  {% block content %}{% endblock %}
+
+  <script>
+  // ── TV Player ────────────────────────────────────────────────────────────────
+  const TV = (() => {
+    let _queue = [], _idx = 0, _audio = new Audio();
+    let _interval = null;
+
+    const $ = id => document.getElementById(id);
+
+    function _fmt(s) {
+      s = Math.floor(s || 0);
+      return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    }
+
+    function _bg(url) {
+      const bg = $('tv-bg');
+      if (bg) bg.style.backgroundImage = url ? `url(${url})` : 'none';
+    }
+
+    function _render(track) {
+      if (!track) return;
+      const title  = $('tv-title');
+      const artist = $('tv-artist');
+      const album  = $('tv-album');
+      const cover  = $('tv-cover');
+      if (title)  title.textContent  = track.titulo  || '';
+      if (artist) artist.textContent = track.artista || '';
+      if (album)  album.textContent  = track.album   || '';
+      if (cover && track.capa) { cover.src = track.capa; cover.classList.remove('hidden'); }
+      _bg(track.capa);
+      document.title = `${track.titulo} · ${track.artista} — TV Mode`;
+    }
+
+    function _tick() {
+      const dur  = $('tv-duration');
+      const cur  = $('tv-current');
+      const bar  = $('tv-progress');
+      if (dur) dur.textContent = _fmt(_audio.duration);
+      if (cur) cur.textContent = _fmt(_audio.currentTime);
+      if (bar) {
+        bar.max   = _audio.duration || 0;
+        bar.value = _audio.currentTime;
+      }
+    }
+
+    function play(idx) {
+      if (idx < 0 || idx >= _queue.length) return;
+      _idx = idx;
+      const t = _queue[_idx];
+      _audio.src = t.url;
+      _audio.play();
+      _render(t);
+      clearInterval(_interval);
+      _interval = setInterval(_tick, 500);
+      _highlightRow(_idx);
+    }
+
+    function _highlightRow(idx) {
+      document.querySelectorAll('[data-tv-row]').forEach((r, i) => {
+        r.classList.toggle('bg-white/10', i === idx);
+      });
+    }
+
+    _audio.addEventListener('ended', () => play(_idx + 1));
+
+    function init(tracks) {
+      _queue = tracks;
+      if (_queue.length) play(0);
+    }
+
+    function toggle() { _audio.paused ? _audio.play() : _audio.pause(); }
+    function seek(v)  { _audio.currentTime = v; }
+    function prev()   { play(_idx - 1); }
+    function next()   { play(_idx + 1); }
+
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space')       { e.preventDefault(); toggle(); }
+      if (e.code === 'ArrowRight')  { e.preventDefault(); next(); }
+      if (e.code === 'ArrowLeft')   { e.preventDefault(); prev(); }
+      if (e.code === 'KeyF')        { toggleFullscreen(); }
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+
+    return { init, play, toggle, prev, next, seek, toggleFullscreen };
+  })();
+
+  // controls wiring
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.getElementById('tv-progress');
+    if (bar) bar.addEventListener('input', e => TV.seek(parseFloat(e.target.value)));
+  });
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

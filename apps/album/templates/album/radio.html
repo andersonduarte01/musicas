@@ -1,0 +1,79 @@
+{% extends 'base/base.html' %}
+{% block titulo %}Rádio{% endblock %}
+
+{% block conteudo %}
+<div class="flex flex-col items-center justify-center min-h-[60vh] gap-6 text-center">
+
+  <div id="radio-loading" class="flex flex-col items-center gap-4">
+    <div class="w-20 h-20 rounded-full bg-[#1db954]/10 flex items-center justify-center animate-pulse">
+      <svg class="w-10 h-10 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l7 4.5-7 4.5z"/>
+      </svg>
+    </div>
+    <h1 class="text-white text-2xl font-bold">Iniciando rádio…</h1>
+    <p class="text-[#b3b3b3] text-sm">Gerando fila de reprodução</p>
+  </div>
+
+  <div id="radio-error" class="hidden flex flex-col items-center gap-3">
+    <p class="text-red-400">Não foi possível iniciar a rádio.</p>
+    <a href="{% url 'album:explorar' %}" class="btn btn-sm bg-[#1db954] text-black font-bold border-0 rounded-full px-6">
+      Explorar
+    </a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(async () => {
+  const tipo = '{{ tipo }}';
+  const ref  = '{{ ref }}';
+
+  try {
+    const res = await fetch('/api/radio/gerar/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '',
+      },
+      body: JSON.stringify({ tipo, id: ref }),
+    });
+
+    if (!res.ok) throw new Error();
+
+    const data = await res.json();
+    const fila = data.fila || [];
+
+    if (!fila.length) throw new Error();
+
+    const primeira = fila[0];
+    Player.play(
+      primeira.arquivo_musical,
+      primeira.musica,
+      primeira.artista_nome || '',
+      primeira.capa || '',
+      primeira.cor_fallback || '#1db954',
+      primeira.id
+    );
+
+    // Adiciona o restante à fila via API
+    for (let i = 1; i < fila.length; i++) {
+      await fetch('/api/fila/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '',
+        },
+        body: JSON.stringify({ musica: fila[i].id }),
+      });
+    }
+
+    window.location.href = '/';
+  } catch {
+    document.getElementById('radio-loading').classList.add('hidden');
+    document.getElementById('radio-error').classList.remove('hidden');
+  }
+})();
+</script>
+{% endblock %}

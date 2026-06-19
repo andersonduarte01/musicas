@@ -1,0 +1,162 @@
+{% extends 'base/base.html' %}
+{% block titulo %}{{ playlist.nome }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6 pb-6">
+
+  {# ── Header ───────────────────────────────────────────────────────────────── #}
+  <div class="flex gap-6 items-end flex-wrap">
+    <div class="w-36 h-36 flex-shrink-0 rounded-xl overflow-hidden shadow-2xl bg-[#282828] flex items-center justify-center">
+      {% if playlist.imagem %}
+      <img src="{{ playlist.imagem|thumb }}" alt="{{ playlist.nome }}" class="w-full h-full object-cover">
+      {% else %}
+      <svg class="w-16 h-16 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1019 17V8h3V6h-5z"/>
+      </svg>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest mb-1">Playlist</p>
+      <h1 class="text-white text-3xl font-bold truncate">{{ playlist.nome }}</h1>
+      {% if playlist.descricao %}
+      <p class="text-[#b3b3b3] text-sm mt-1 max-w-xl">{{ playlist.descricao }}</p>
+      {% endif %}
+      <p class="text-[#b3b3b3] text-sm mt-2">
+        <a href="{% url 'album:perfil_usuario' pk=playlist.usuario.id %}"
+           class="text-white hover:underline">{{ playlist.usuario.nome }}</a>
+        · {{ playlist.total_faixas }} faixas
+        {% if not playlist.publica %}<span class="ml-2 badge badge-sm bg-[#333] text-[#b3b3b3] border-0">Privada</span>{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# ── Ações ────────────────────────────────────────────────────────────────── #}
+  <div class="flex items-center gap-3">
+    <button onclick="_playPlaylist()"
+            class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full px-8">
+      Reproduzir
+    </button>
+    <button onclick="_iniciarRadio()"
+            class="btn btn-outline border-[#535353] hover:border-white text-white rounded-full gap-2">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20 12V6H4v6a8 8 0 0 0 16 0zm-8 6a6 6 0 0 1-6-6H6a6 6 0 0 0 12 0h-.003A6 6 0 0 1 12 18zM1 6h22v2H1z"/></svg>
+      Rádio
+    </button>
+    {% if is_owner %}
+    <button onclick="openModalCompartilhar('{{ request.build_absolute_uri }}','playlist','{{ playlist.id }}')"
+            class="btn btn-ghost border-[#535353] text-[#b3b3b3] hover:text-white rounded-full gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+      Compartilhar
+    </button>
+    {% endif %}
+  </div>
+
+  {# ── Faixas ───────────────────────────────────────────────────────────────── #}
+  {% if itens %}
+  <div class="bg-[#0a0a0a] rounded-xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-[#333] grid grid-cols-[auto_1fr_auto] gap-3 text-[#b3b3b3] text-xs uppercase tracking-wider">
+      <span class="w-6">#</span>
+      <span>Título</span>
+      <span class="hidden sm:block">Duração</span>
+    </div>
+    {% for item in itens %}
+    <div class="grid grid-cols-[auto_1fr_auto] gap-3 items-center px-4 py-3 hover:bg-white/5 transition group cursor-pointer border-b border-[#333]/30 last:border-0"
+         onclick="Player.play({
+           url:    '{{ item.musica.arquivo_musical.url }}',
+           id:     {{ item.musica.id }},
+           titulo: '{{ item.musica.musica|escapejs }}',
+           artista:'{{ item.musica.album.artista.nome|escapejs }}',
+           album:  '{{ item.musica.album.nome_album|escapejs }}',
+           capa:   '{{ item.musica.album.capa|album_thumb }}'
+         })">
+      <span class="text-[#b3b3b3] text-sm w-6 text-right group-hover:hidden tabular-nums">{{ forloop.counter }}</span>
+      <svg class="w-4 h-4 text-white hidden group-hover:block" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="{{ item.musica.album.capa|album_thumb }}" alt=""
+             class="w-10 h-10 rounded object-cover flex-shrink-0">
+        <div class="min-w-0">
+          <p class="text-white text-sm truncate">{{ item.musica.musica }}</p>
+          <p class="text-[#b3b3b3] text-xs truncate">
+            <a href="{% url 'album:artista_detail' slug=item.musica.album.artista.slug %}"
+               onclick="event.stopPropagation()" class="hover:text-white">{{ item.musica.album.artista.nome }}</a>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-[#b3b3b3] text-xs tabular-nums hidden sm:block">{{ item.musica.duracao_formatada }}</span>
+        {% if is_owner %}
+        <button onclick="event.stopPropagation(); _removerItem({{ item.id }}, this)"
+                class="opacity-0 group-hover:opacity-100 btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-red-400 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-16">
+    <p class="text-[#b3b3b3]">Esta playlist está vazia.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+{% block extra_js %}
+<script>
+const PL_ID = {{ playlist.id }};
+
+const _faixas = [
+  {% for item in itens %}
+  {
+    id:     {{ item.musica.id }},
+    url:    '{{ item.musica.arquivo_musical.url }}',
+    titulo: '{{ item.musica.musica|escapejs }}',
+    artista:'{{ item.musica.album.artista.nome|escapejs }}',
+    album:  '{{ item.musica.album.nome_album|escapejs }}',
+    capa:   '{{ item.musica.album.capa|album_thumb }}'
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+function _playPlaylist() {
+  if (_faixas.length) Player.setQueue(_faixas, 0);
+}
+
+async function _iniciarRadio() {
+  try {
+    const res = await fetch('/api/radio/gerar/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ tipo: 'musica', id: _faixas[0]?.id }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const tracks = data.fila.map(m => ({
+      id: m.id, url: m.arquivo_musical, titulo: m.musica,
+      artista: m.artista_nome, album: m.album_nome, capa: '',
+    }));
+    Player.setQueue(tracks, 0);
+    Player.setRadioMode(true);
+  } catch {}
+}
+
+async function _removerItem(itemId, btn) {
+  if (!confirm('Remover esta faixa da playlist?')) return;
+  try {
+    const res = await fetch(`/api/playlist-itens/${itemId}/`, {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': CSRF },
+    });
+    if (res.ok) btn.closest('[data-row]')?.remove() || location.reload();
+  } catch {}
+}
+</script>
+{% endblock %}
+{% endblock %}

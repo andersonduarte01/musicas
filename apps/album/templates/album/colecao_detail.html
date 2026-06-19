@@ -1,0 +1,77 @@
+{% extends 'base/base.html' %}
+{% block titulo %}{{ colecao.nome }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6 pb-6">
+
+  {# ── Header ───────────────────────────────────────────────────────────────── #}
+  <div class="flex gap-6 items-end flex-wrap">
+    <div class="w-36 h-36 flex-shrink-0 rounded-xl overflow-hidden shadow-2xl bg-[#282828] flex items-center justify-center">
+      {% if colecao.imagem %}
+      <img src="{{ colecao.imagem|thumb }}" alt="{{ colecao.nome }}" class="w-full h-full object-cover">
+      {% else %}
+      <svg class="w-16 h-16 text-[#1db954]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+      </svg>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest mb-1">Coleção</p>
+      <h1 class="text-white text-3xl font-bold truncate">{{ colecao.nome }}</h1>
+      {% if colecao.descricao %}
+      <p class="text-[#b3b3b3] text-sm mt-1 max-w-xl">{{ colecao.descricao }}</p>
+      {% endif %}
+      <p class="text-[#b3b3b3] text-sm mt-2">
+        <a href="{% url 'album:perfil_usuario' pk=colecao.usuario.id %}"
+           class="text-white hover:underline">{{ colecao.usuario.nome }}</a>
+        · {{ colecao.total_itens }} item{{ colecao.total_itens|pluralize:"s" }}
+        {% if not colecao.publica %}<span class="ml-2 badge badge-sm bg-[#333] text-[#b3b3b3] border-0">Privada</span>{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# ── Itens ────────────────────────────────────────────────────────────────── #}
+  {% if itens %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+    {% for item in itens %}
+
+    {% if item.album %}
+    {# Item é álbum #}
+    <a href="{% url 'album:album_detail' slug=item.album.slug %}"
+       class="group bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition block">
+      <img src="{{ item.album.capa|album_thumb }}" alt="{{ item.album.nome_album }}"
+           class="w-full aspect-square rounded-lg object-cover mb-2 group-hover:opacity-80 transition">
+      <p class="text-white text-xs font-semibold truncate">{{ item.album.nome_album }}</p>
+      <p class="text-[#b3b3b3] text-xs truncate">{{ item.album.artista.nome }}</p>
+      <span class="badge badge-xs bg-[#333] text-[#b3b3b3] border-0 mt-1">Álbum</span>
+    </a>
+
+    {% elif item.musica %}
+    {# Item é música #}
+    <div class="group bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition cursor-pointer"
+         onclick="Player.play({
+           url:    '{{ item.musica.arquivo_musical.url }}',
+           id:     {{ item.musica.id }},
+           titulo: '{{ item.musica.musica|escapejs }}',
+           artista:'{{ item.musica.album.artista.nome|escapejs }}',
+           album:  '{{ item.musica.album.nome_album|escapejs }}',
+           capa:   '{{ item.musica.album.capa|album_thumb }}'
+         })">
+      <img src="{{ item.musica.album.capa|album_thumb }}" alt=""
+           class="w-full aspect-square rounded-lg object-cover mb-2 group-hover:opacity-80 transition">
+      <p class="text-white text-xs font-semibold truncate">{{ item.musica.musica }}</p>
+      <p class="text-[#b3b3b3] text-xs truncate">{{ item.musica.album.artista.nome }}</p>
+      <span class="badge badge-xs bg-[#333] text-[#b3b3b3] border-0 mt-1">Música</span>
+    </div>
+    {% endif %}
+
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-16">
+    <p class="text-[#b3b3b3]">Esta coleção está vazia.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

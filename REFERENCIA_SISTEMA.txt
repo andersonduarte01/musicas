@@ -1,0 +1,1307 @@
+================================================================================
+SISTEMA MUSICAL — DOCUMENTO DE REFERÊNCIA BASE
+================================================================================
+Versão  : 3.0
+Criado  : 2026-06-09
+Stack   : Django 4.2 + DRF + TailwindCSS + DaisyUI (pure)
+================================================================================
+
+
+================================================================================
+0. VISÃO E OBJETIVO DO SISTEMA
+================================================================================
+
+  O sistema é uma plataforma moderna de consumo, descoberta e compartilhamento
+  privado de músicas — não apenas um catálogo, mas uma experiência completa
+  de biblioteca musical pessoal.
+
+  PILARES DA EXPERIÊNCIA:
+    1. Descoberta      — músicas, artistas, gêneros, tags, trending e recomendações
+    2. Continuidade    — retomar de onde parou, fila, histórico, estado do player
+    3. Biblioteca      — playlists, coleções, favoritos, curtidas e downloads
+    4. Compartilhamento — links diretos e QR code para artistas, álbuns e listas
+    5. Experiência     — player central, dark theme, capas dinâmicas, PWA, TV mode
+
+  REFERÊNCIAS DE EXPERIÊNCIA:
+    - Spotify Web    → UX de consumo, player central, seções da home, trending
+    - Bandcamp       → artista → álbum → faixas, upload de conteúdo
+    - Discogs        → hierarquia de gêneros, metadata rica por release
+    - Plex           → biblioteca pessoal, histórico, retomada automática
+    - Jellyfin       → controle total do acervo, fila, modo TV
+
+
+================================================================================
+1. REFERÊNCIAS ADOTADAS
+================================================================================
+
+  VISUAL
+  ──────
+  Referência principal : Spotify Web
+  Diretrizes:
+    - Tema escuro como padrão (DaisyUI theme: night ou custom dark)
+    - Fundo base: #121212 | Superfície: #1e1e1e | Accent: cor customizada
+    - Album artwork como protagonista visual
+    - Cards com hover sutil e transições suaves
+    - Tipografia: título > subtítulo > metadado
+    - Player fixo no rodapé — sempre visível
+    - Sidebar à esquerda (desktop) | Bottom nav (mobile)
+    - Capas dinâmicas com fallback quando ausente
+    - Badges de tags coloridas nos cards
+
+  ESTRUTURAL
+  ──────────
+  Principal  : Bandcamp  — artista → álbum → faixas, dono do conteúdo
+  Secundário : Discogs   — gêneros hierárquicos, metadata rica
+  Fluxo      : Spotify + Plex + Jellyfin — player, histórico, TV, rádio
+
+
+================================================================================
+2. ARQUITETURA DE NAVEGAÇÃO
+================================================================================
+
+  MENU PRINCIPAL (5 seções):
+  ────────────────────────────
+  Home | Explorar | Biblioteca | Favoritos | Perfil
+
+  HOME
+  ├── Continuar Ouvindo        (HistoricoReproducao — retomada automática)
+  ├── Em Alta Esta Semana      (Trending 7 dias — músicas em ascensão)
+  ├── Adicionados Recentemente (últimos álbuns/músicas cadastrados)
+  ├── Mais Reproduzidos        (ranking por total_reproducoes global)
+  ├── Recomendados para Você   (baseado no histórico do usuário)
+  ├── Suas Curtidas Recentes   (CurtidaMusica — favoritos rápidos)
+  ├── Descobrir Artistas       (artistas aleatórios ou por gênero)
+  ├── Álbuns Aleatórios        (exploração por acaso)
+  └── Últimos Downloads        (músicas baixadas recentemente)
+
+  EXPLORAR
+  ├── Em Alta                  (trending 7d / 14d / 30d — músicas, álbuns, artistas)
+  ├── Artistas                 (listagem + busca)
+  ├── Gêneros                  (hierarquia: gênero → subgênero → álbuns)
+  ├── Tags                     (navegação por tags temáticas)
+  └── Novidades                (lançamentos por ano_lancamento)
+
+  BIBLIOTECA
+  ├── Histórico                (HistoricoReproducao completo)
+  ├── Downloads                (músicas baixadas + status offline)
+  ├── Playlists                (listas ordenadas para reprodução)
+  └── Coleções                 (organização temática do acervo)
+
+  FAVORITOS
+  ├── Curtidas                 (CurtidaMusica — favoritos rápidos, 1 clique)
+  └── Minhas Listas            (ListaFavoritos — múltiplas listas nomeadas)
+
+  PERFIL
+  ├── Dados pessoais           (foto, bio, email, tipo de conta)
+  ├── Estatísticas pessoais    (tempo ouvido, músicas, artistas favoritos)
+  └── Configurações
+
+  MODO TV  (/tv/)              → layout otimizado para tela grande / Smart TV
+
+  BUSCA UNIVERSAL (topbar — instantânea, sempre visível, Ctrl+K)
+  └── Grupos: Músicas | Artistas | Álbuns | Playlists | Coleções | Tags
+
+
+================================================================================
+3. MODELO DE DADOS COMPLETO
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+3.1 MODEL: Usuario  (apps/core/models.py)
+────────────────────────────────────────────────────────────────────────────────
+
+  ESTADO ATUAL:
+    email, nome, is_active, is_administrator, is_admin,
+    cadastrado_em, atualizado_em
+
+  ESTADO ALVO — CAMPOS A ADICIONAR:
+
+    TIPO_USUARIO = [
+        ('admin',      'Administrador'),  # acesso total + painel Django admin
+        ('moderador',  'Moderador'),      # revisa conteúdo, sem painel admin
+        ('criador',    'Criador'),        # cria álbuns, artistas e músicas
+        ('ouvinte',    'Ouvinte'),        # consome conteúdo, favorita, baixa
+    ]
+    tipo_usuario    = CharField(max_length=20, choices=TIPO_USUARIO,
+                                default='ouvinte')
+    foto_perfil     = StdImageField(upload_to='perfil/', null=True, blank=True,
+                                    variations={'thumbnail': (150, 150)})
+    bio             = TextField(blank=True, null=True)
+    tempo_total_seg = PositiveIntegerField(default=0)
+                      # cache — soma de reproduções do HistoricoReproducao
+
+  MANTER : is_admin (compatibilidade com is_staff do Django admin)
+  REMOVER: is_administrator (redundante após tipo_usuario)
+
+  PROPRIEDADES:
+    @property tempo_formatado    → "Xh Ym" a partir de tempo_total_seg
+    @property artistas_favoritos → top 3 artistas via HistoricoReproducao
+    @property cor_fallback       → hex derivado de hash(email) para avatar
+
+────────────────────────────────────────────────────────────────────────────────
+3.2 MODEL: Tag  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: organização flexível e transversal, independente de gênero.
+          Tags descrevem mood, uso, época ou característica.
+          Exemplos: "Relaxante", "Instrumental", "Treino", "Viagem",
+                    "Anos 80", "Festa", "Acústico", "Lo-fi"
+          Diferença do Estilo: gênero é categoria musical objetiva;
+          tag é atributo subjetivo e transversal.
+
+  MODELO:
+    class Tag(models.Model):
+        nome = CharField(max_length=100, unique=True)
+        slug = SlugField(unique=True, max_length=120)
+             # auto-gerado: slugify(self.nome)
+        cor  = CharField(max_length=7, blank=True, null=True)
+               # hex color — usado no badge visual da tag
+
+        class Meta:
+            verbose_name = 'Tag'
+            ordering = ['nome']
+
+  USO NOS MODELOS:
+    Musica.tags = ManyToManyField(Tag, blank=True, related_name='musicas')
+    Album.tags  = ManyToManyField(Tag, blank=True, related_name='albuns')
+
+  PROPRIEDADE:
+    @property cor_exibicao → self.cor se preenchido, senão cor via hash(nome)
+
+────────────────────────────────────────────────────────────────────────────────
+3.3 MODEL: Estilo  (apps/album/models.py)
+────────────────────────────────────────────────────────────────────────────────
+
+  ESTADO ATUAL: estilo, nacionalidade (NACIONAL/INTERNACIONAL)
+
+  ESTADO ALVO — CAMPOS A ADICIONAR:
+
+    slug         = SlugField(unique=True, max_length=180)
+    pai          = ForeignKey('self', on_delete=SET_NULL,
+                              null=True, blank=True,
+                              related_name='subgeneros')
+                   # hierarquia: Rock → Hard Rock → Metal
+    descricao    = TextField(blank=True, null=True)
+    imagem       = StdImageField(upload_to='generos/', null=True, blank=True,
+                                 variations={'thumbnail': (300, 300)})
+    cor_destaque = CharField(max_length=7, blank=True, null=True)
+
+  PROPRIEDADES:
+    @property caminho_completo → "Rock > Hard Rock > Metal"
+    @property is_raiz          → True se pai=None
+    @property cor_fallback     → cor_destaque se preenchido, senão hash(estilo)
+
+────────────────────────────────────────────────────────────────────────────────
+3.4 MODEL: Artista  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: substituir cantor (CharField em Album) por entidade com página própria.
+
+  MODELO:
+    class Artista(models.Model):
+        nome          = CharField(max_length=255)
+        slug          = SlugField(unique=True, max_length=280)
+        foto          = StdImageField(upload_to='artistas/', null=True, blank=True,
+                                      variations={'thumbnail': (400, 400)})
+        bio           = TextField(blank=True, null=True)
+        nacionalidade = CharField(max_length=50, choices=NACIONALIDADE, blank=True)
+        usuario       = ForeignKey(Usuario, on_delete=DO_NOTHING,
+                                   null=True, blank=True)
+        criado        = DateTimeField(auto_now_add=True)
+        atualizado    = DateTimeField(auto_now=True)
+
+        class Meta:
+            verbose_name = 'Artista'
+            ordering = ['nome']
+
+  PROPRIEDADES:
+    @property total_albuns   → Album.objects.filter(artista=self).count()
+    @property cor_fallback   → hex derivado de hash(nome)
+    @property imagem_exibicao → foto.url ou None
+
+────────────────────────────────────────────────────────────────────────────────
+3.5 MODEL: Album  (apps/album/models.py)
+────────────────────────────────────────────────────────────────────────────────
+
+  ESTADO ATUAL:
+    nome_album, capa, usuario(FK), estilo(FK), cantor(CharField),
+    status, criado, atualizado
+
+  ESTADO ALVO — ALTERAÇÕES:
+
+    SUBSTITUIR:
+      cantor CharField → artista = ForeignKey(Artista, on_delete=DO_NOTHING,
+                                              related_name='albuns')
+    ADICIONAR:
+      slug           = SlugField(unique=True, max_length=250)
+      descricao      = TextField(blank=True, null=True)
+      ano_lancamento = PositiveIntegerField(null=True, blank=True)
+      tags           = ManyToManyField(Tag, blank=True, related_name='albuns')
+
+  MIGRATION cantor → artista:
+    1. Criar model Artista
+    2. Adicionar artista (nullable) em Album
+    3. get_or_create Artista para cada cantor único
+    4. Tornar artista NOT NULL
+    5. Remover cantor
+
+  PROPRIEDADES:
+    @property imagem_exibicao → capa.url ou None
+    @property cor_fallback    → hex via hash(nome_album)
+    @property total_faixas    → musica_album.filter(status=True).count()
+    @property duracao_total   → soma das duracoes das faixas
+
+────────────────────────────────────────────────────────────────────────────────
+3.6 MODEL: Musica  (apps/album/models.py)
+────────────────────────────────────────────────────────────────────────────────
+
+  ESTADO ATUAL:
+    musica, arquivo_musical, album(FK), status, criado, atualizado
+
+  ESTADO ALVO — CAMPOS A ADICIONAR:
+
+    slug         = SlugField(max_length=250, blank=True)
+    numero_faixa = PositiveIntegerField(default=1)
+    duracao      = DurationField(null=True, blank=True)
+    letra        = TextField(blank=True, null=True)
+    total_reprod = PositiveIntegerField(default=0)
+                   # cache — atualizado via signal do HistoricoReproducao
+    tags         = ManyToManyField(Tag, blank=True, related_name='musicas')
+
+    class Meta:
+        ordering = ['album', 'numero_faixa']
+        unique_together = ['album', 'numero_faixa']
+
+  PROPRIEDADES:
+    @property duracao_formatada → "3:45" via DurationField
+    @property artista           → self.album.artista (atalho)
+
+────────────────────────────────────────────────────────────────────────────────
+3.7 MODEL: HistoricoReproducao  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: "continuar ouvindo", histórico, estatísticas, trending, recomendações.
+
+  MODELO:
+    class HistoricoReproducao(models.Model):
+        usuario          = ForeignKey(Usuario, on_delete=CASCADE,
+                                      related_name='historico')
+        musica           = ForeignKey(Musica, on_delete=CASCADE,
+                                      related_name='historico')
+        posicao_segundos = PositiveIntegerField(default=0)
+        ultima_reprod    = DateTimeField(auto_now=True)
+        total_reprod     = PositiveIntegerField(default=1)
+        concluida        = BooleanField(default=False)
+
+        class Meta:
+            unique_together = ['usuario', 'musica']
+            ordering = ['-ultima_reprod']
+            verbose_name = 'Histórico de Reprodução'
+
+  FLUXO:
+    - Ao iniciar: update_or_create(usuario, musica)
+    - A cada 5s: PATCH posicao_segundos via API
+    - Ao concluir: concluida=True, posicao=0, total_reprod++
+    - Signal post_save: incrementa Musica.total_reprod e Usuario.tempo_total_seg
+
+────────────────────────────────────────────────────────────────────────────────
+3.8 MODEL: FilaReproducao  (apps/album/models.py) — NOVO + REVISADO
+────────────────────────────────────────────────────────────────────────────────
+
+  ARQUITETURA REVISADA (recomendação técnica):
+
+    PROBLEMA: fila ativa é altamente volátil — salvar cada mudança no banco
+              gera writes excessivos e latência desnecessária.
+
+    SOLUÇÃO HÍBRIDA:
+      - Fila ATIVA     → localStorage (frontend) + sincronização leve via API
+      - Fila SALVA     → DB (quando usuário explicitamente salva como Playlist)
+      - Se Redis disponível → usar Redis como cache da fila ativa
+                              (melhor para multi-dispositivo e sem writes SQLite)
+
+    MODELO (mantido para sessões salvas, não para fila ativa em tempo real):
+    class FilaReproducao(models.Model):
+        usuario       = ForeignKey(Usuario, on_delete=CASCADE,
+                                   related_name='fila')
+        musica        = ForeignKey(Musica, on_delete=CASCADE,
+                                   related_name='na_fila')
+        ordem         = PositiveIntegerField(default=0)
+        adicionado_em = DateTimeField(auto_now_add=True)
+
+        class Meta:
+            ordering = ['ordem']
+            unique_together = ['usuario', 'musica']
+
+  OPERAÇÕES VIA API:
+    - GET    /api/fila/         → carregar fila ao iniciar sessão
+    - POST   /api/fila/         → adicionar música
+    - DELETE /api/fila/<id>/    → remover música
+    - PATCH  /api/fila/ordem/   → reordenar
+    - DELETE /api/fila/limpar/  → limpar tudo
+    - POST   /api/fila/salvar/  → salvar fila atual como Playlist
+
+────────────────────────────────────────────────────────────────────────────────
+3.9 MODEL: EstadoPlayer  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: persistir estado completo do player entre sessões.
+
+  MODELO:
+    class EstadoPlayer(models.Model):
+        MODO_REPETICAO = [
+            ('none', 'Sem repetição'),
+            ('one',  'Repetir faixa atual'),
+            ('all',  'Repetir tudo'),
+        ]
+        usuario          = OneToOneField(Usuario, on_delete=CASCADE,
+                                         related_name='estado_player')
+        musica_atual     = ForeignKey(Musica, on_delete=SET_NULL,
+                                      null=True, blank=True)
+        posicao_segundos = PositiveIntegerField(default=0)
+        volume           = FloatField(default=1.0)  # 0.0 a 1.0
+        modo_repeticao   = CharField(max_length=4, choices=MODO_REPETICAO,
+                                     default='none')
+        modo_aleatorio   = BooleanField(default=False)
+        atualizado       = DateTimeField(auto_now=True)
+
+  FLUXO:
+    - Criado via signal post_save do Usuario
+    - PATCH a cada mudança de estado no frontend
+    - GET ao carregar o sistema → restaurar estado
+
+────────────────────────────────────────────────────────────────────────────────
+3.10 MODEL: CurtidaMusica  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: favorito rápido com 1 clique — diferente de ListaFavoritos
+          (listas nomeadas). Inspiração: Spotify "curtir" (coração).
+          Exibido no player, nas MusicaRows e na seção "Suas Curtidas".
+
+  MODELO:
+    class CurtidaMusica(models.Model):
+        usuario = ForeignKey(Usuario, on_delete=CASCADE,
+                             related_name='curtidas')
+        musica  = ForeignKey(Musica, on_delete=CASCADE,
+                             related_name='curtidas')
+        criado  = DateTimeField(auto_now_add=True)
+
+        class Meta:
+            unique_together = ['usuario', 'musica']
+            ordering = ['-criado']
+            verbose_name = 'Curtida'
+
+  API:
+    POST   /api/curtidas/<musica_id>/  → curtir (cria ou retorna 200 se já existe)
+    DELETE /api/curtidas/<musica_id>/  → descurtir
+    GET    /api/curtidas/              → listar curtidas do usuário
+
+  DIFERENÇA DAS LISTAS:
+    CurtidaMusica  → 1 clique, apenas músicas, sem nome, sem ordem
+    ListaFavoritos → named list, músicas + álbuns, ordenável, pública/privada
+
+────────────────────────────────────────────────────────────────────────────────
+3.11 MODEL: Download  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MODELO:
+    class Download(models.Model):
+        usuario          = ForeignKey(Usuario, on_delete=CASCADE,
+                                      related_name='downloads')
+        musica           = ForeignKey(Musica, on_delete=CASCADE,
+                                      related_name='downloads')
+        data_download    = DateTimeField(auto_now_add=True)
+        sincronizado     = BooleanField(default=False)
+                           # marcado como disponível para uso offline
+                           # (verificação real de existência local é responsabilidade do PWA)
+
+        class Meta:
+            unique_together = ['usuario', 'musica']
+            ordering = ['-data_download']
+
+  NOTA: re-download usa update_or_create — atualiza data_download.
+        Campo sincronizado é atualizado pelo service worker do PWA via API.
+
+────────────────────────────────────────────────────────────────────────────────
+3.12 MODEL: Playlist + ItemPlaylist  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: lista ordenada de músicas para reprodução sequencial.
+
+  MODELOS:
+    class Playlist(models.Model):
+        nome       = CharField(max_length=200)
+        descricao  = TextField(blank=True, null=True)
+        usuario    = ForeignKey(Usuario, on_delete=CASCADE,
+                                related_name='playlists')
+        imagem     = StdImageField(upload_to='playlists/', null=True, blank=True,
+                                   variations={'thumbnail': (300, 300)})
+        publica    = BooleanField(default=False)
+        criado     = DateTimeField(auto_now_add=True)
+        atualizado = DateTimeField(auto_now=True)
+
+        class Meta:
+            ordering = ['-atualizado']
+
+    class ItemPlaylist(models.Model):
+        playlist      = ForeignKey(Playlist, on_delete=CASCADE,
+                                   related_name='itens')
+        musica        = ForeignKey(Musica, on_delete=CASCADE,
+                                   related_name='em_playlists')
+        ordem         = PositiveIntegerField(default=0)
+        adicionado_em = DateTimeField(auto_now_add=True)
+
+        class Meta:
+            ordering = ['ordem']
+            unique_together = ['playlist', 'musica']
+
+────────────────────────────────────────────────────────────────────────────────
+3.13 MODEL: Colecao + ItemColecao  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: organização temática do acervo (álbuns + músicas).
+          Diferente de Playlist (reprodução). Ex: "Anos 80", "Treino", "Jazz".
+          Inspiração: Discogs collection folders, Plex collections.
+
+  MODELOS:
+    class Colecao(models.Model):
+        nome       = CharField(max_length=200)
+        descricao  = TextField(blank=True, null=True)
+        usuario    = ForeignKey(Usuario, on_delete=CASCADE,
+                                related_name='colecoes')
+        imagem     = StdImageField(upload_to='colecoes/', null=True, blank=True,
+                                   variations={'thumbnail': (300, 300)})
+        publica    = BooleanField(default=False)
+        criado     = DateTimeField(auto_now_add=True)
+        atualizado = DateTimeField(auto_now=True)
+
+        class Meta:
+            ordering = ['-atualizado']
+            verbose_name_plural = 'Coleções'
+
+    class ItemColecao(models.Model):
+        colecao       = ForeignKey(Colecao, on_delete=CASCADE,
+                                   related_name='itens')
+        musica        = ForeignKey(Musica, on_delete=CASCADE,
+                                   null=True, blank=True,
+                                   related_name='em_colecoes')
+        album         = ForeignKey(Album, on_delete=CASCADE,
+                                   null=True, blank=True,
+                                   related_name='em_colecoes')
+        adicionado_em = DateTimeField(auto_now_add=True)
+
+        def clean(self):
+            if not self.musica and not self.album:
+                raise ValidationError('Item deve referenciar música ou álbum.')
+
+────────────────────────────────────────────────────────────────────────────────
+3.14 MODEL: ListaFavoritos + ItemListaFavoritos  (apps/album/models.py) — NOVO
+────────────────────────────────────────────────────────────────────────────────
+
+  MOTIVO: listas nomeadas de favoritos. Diferente de Playlist (reprodução),
+          Colecao (organização) e CurtidaMusica (1 clique).
+          Inspiração: Bandcamp wishlists, Discogs wantlist.
+
+  MODELOS:
+    class ListaFavoritos(models.Model):
+        TIPO = [
+            ('musicas', 'Músicas'),
+            ('albuns',  'Álbuns'),
+            ('mista',   'Mista'),
+        ]
+        nome       = CharField(max_length=200)
+        usuario    = ForeignKey(Usuario, on_delete=CASCADE,
+                                related_name='listas_favoritos')
+        tipo       = CharField(max_length=10, choices=TIPO, default='mista')
+        publica    = BooleanField(default=False)
+        criado     = DateTimeField(auto_now_add=True)
+        atualizado = DateTimeField(auto_now=True)
+
+    class ItemListaFavoritos(models.Model):
+        lista         = ForeignKey(ListaFavoritos, on_delete=CASCADE,
+                                   related_name='itens')
+        musica        = ForeignKey(Musica, on_delete=CASCADE,
+                                   null=True, blank=True,
+                                   related_name='em_favoritos')
+        album         = ForeignKey(Album, on_delete=CASCADE,
+                                   null=True, blank=True,
+                                   related_name='em_favoritos')
+        ordem         = PositiveIntegerField(default=0)
+        adicionado_em = DateTimeField(auto_now_add=True)
+
+        class Meta:
+            ordering = ['ordem', 'adicionado_em']
+
+        def clean(self):
+            if not self.musica and not self.album:
+                raise ValidationError('Item deve referenciar música ou álbum.')
+
+
+================================================================================
+4. DIFERENCIAÇÃO ENTRE LISTAS DE USUÁRIO
+================================================================================
+
+  TIPO               | CONTEÚDO         | PROPÓSITO                 | ORDENAÇÃO
+  ───────────────────|──────────────────|───────────────────────────|──────────
+  CurtidaMusica      | Músicas          | Favorito rápido (1 clique) | Por data
+  Playlist           | Músicas          | Reprodução sequencial      | Manual
+  Colecao            | Músicas + Álbuns | Organização temática       | Por adição
+  ListaFavoritos     | Músicas + Álbuns | Favoritos pessoais nomeados| Manual
+  FilaReproducao     | Músicas          | Próximas a tocar (live)    | Manual
+  HistoricoReproducao| Músicas          | Registro do que foi ouvido | Por data
+
+  CurtidaMusica: não tem nome, não é ordenável, apenas toggle rápido.
+  Todos os outros tipos podem ser públicos ou privados (campo publica).
+
+
+================================================================================
+5. SISTEMA EM ALTA (TRENDING)
+================================================================================
+
+  MOTIVO: conteúdo em ascensão dinamiza a plataforma e estimula descoberta.
+          Sem model novo — computado via annotation sobre HistoricoReproducao.
+
+  JANELAS DE TEMPO: 7 dias | 14 dias | 30 dias (selector de tab no frontend)
+
+  QUERIES (exemplo para 7 dias):
+    from datetime import timedelta
+    from django.utils import timezone
+    from django.db.models import Count, Q
+
+    limite = timezone.now() - timedelta(days=7)
+
+    # Músicas em alta
+    musicas_trending = Musica.objects.filter(
+        historico__ultima_reprod__gte=limite, status=True
+    ).annotate(
+        reprod_periodo=Count('historico')
+    ).order_by('-reprod_periodo')[:20]
+
+    # Álbuns em alta (via músicas)
+    albuns_trending = Album.objects.filter(
+        musica_album__historico__ultima_reprod__gte=limite, status=True
+    ).annotate(
+        reprod_periodo=Count('musica_album__historico')
+    ).order_by('-reprod_periodo')[:10]
+
+    # Artistas em alta
+    artistas_trending = Artista.objects.filter(
+        albuns__musica_album__historico__ultima_reprod__gte=limite
+    ).annotate(
+        reprod_periodo=Count('albuns__musica_album__historico')
+    ).order_by('-reprod_periodo')[:10]
+
+  PERFORMANCE:
+    - Cache Django (1 hora) para evitar annotation a cada request
+    - select_related obrigatório nas queries
+    - Índice em HistoricoReproducao.ultima_reprod (DateTimeField indexado)
+
+  SEÇÕES:
+    - Home: "Em Alta Esta Semana" (7 dias, scroll horizontal, 10 músicas)
+    - Explorar → Em Alta: tabs 7d / 14d / 30d, separado por Músicas/Álbuns/Artistas
+    - Topbar badge opcional: "🔥 Trending"
+
+
+================================================================================
+6. SISTEMA DE RECOMENDAÇÕES
+================================================================================
+
+  ABORDAGEM: rule-based (sem ML) — eficiente, transparente e suficiente
+             para uma biblioteca musical privada.
+
+  REGRAS POR CONTEXTO:
+
+    Página do Álbum:
+      "Mais deste artista"    → Album.filter(artista=album.artista)
+                                     .exclude(pk=album.pk)[:5]
+      "Álbuns semelhantes"    → Album.filter(estilo=album.estilo)
+                                     .exclude(pk=album.pk)
+                                     .order_by('?')[:5]
+      "Relacionado ao gênero" → Album.filter(estilo__in=subgeneros)[:5]
+
+    Página da Música:
+      "Você também pode gostar" → Musica com mesmas tags + mesmo gênero
+      "Mais do artista"         → outras músicas do mesmo artista
+
+    Home (Recomendados para Você):
+      → Top 3 artistas do histórico → pegar 2-3 álbuns de cada não ouvidos
+      → Top 2 gêneros do histórico  → 3 álbuns aleatórios de cada gênero
+      → Músicas com tags das curtidas recentes
+
+    Página do Artista:
+      "Artistas similares"      → Artistas com músicas no mesmo gênero
+                                   e mesmas tags (order_by('?')[:5])
+
+  IMPLEMENTAÇÃO:
+    - Views retornam contexto extra: album.recomendacoes, artista.relacionados
+    - Ou API endpoints dedicados: GET /api/recomendacoes/album/<id>/
+    - Cache de 2h por objeto (evitar queries redundantes)
+    - select_related em todas as queries de recomendação
+
+
+================================================================================
+7. RÁDIO AUTOMÁTICA
+================================================================================
+
+  MOTIVO: gerar fila de reprodução automaticamente baseada em um ponto de
+          partida. Experiência semelhante ao Spotify Radio / Last.fm Radio.
+          Não requer model novo — opera sobre FilaReproducao existente.
+
+  PONTOS DE PARTIDA:
+    - /radio/musica/<slug>/   → mesmo artista + mesmo gênero, shuffled
+    - /radio/artista/<slug>/  → todas as músicas do artista, shuffled
+    - /radio/album/<slug>/    → mesmo gênero do álbum, excluindo o álbum, shuffled
+    - /radio/genero/<slug>/   → todas as músicas do gênero, shuffled
+    - /radio/tag/<slug>/      → todas as músicas com aquela tag, shuffled
+
+  API:
+    POST /api/radio/gerar/
+    Body: { "tipo": "musica", "id": 42 }
+    Response: lista de IDs de músicas
+    Ação: popula FilaReproducao do usuário + inicia reprodução
+
+  ALGORITMO BASE (musica):
+    1. Pegar artista e gênero da música semente
+    2. Músicas do mesmo artista (excluindo a semente)
+    3. Músicas do mesmo gênero (excluindo já incluídas)
+    4. Músicas com mesmas tags (excluindo já incluídas)
+    5. Shuffle na lista final, limitar a 30 músicas
+    6. Salvar na FilaReproducao e disparar reprodução
+
+  UI:
+    - Botão "Iniciar Rádio" no card do artista, álbum e na página da música
+    - Badge "Rádio ativa" no player quando reprodução veio de rádio
+
+
+================================================================================
+8. SISTEMA DE CAPAS DINÂMICAS
+================================================================================
+
+  LÓGICA DE FALLBACK:
+    1. Imagem cadastrada              → exibir imagem real
+    2. Artista do álbum tem foto      → usar como fallback
+    3. Fallback final                 → gradiente + iniciais
+
+  IMPLEMENTAÇÃO DO GRADIENTE:
+    - Derivar cor hex via hashlib.md5(nome.encode()).hexdigest()[:6]
+    - Gerar cor secundária: versão mais escura (multiplicar RGB por 0.7)
+    - Exibir iniciais (1-2 chars) sobre o gradiente
+    - Implementar como templatetag: {% album_cover album size="md" %}
+
+  PROPRIEDADE NOS MODELOS:
+    Album.cor_fallback   → "#" + md5(nome_album)[:6]
+    Artista.cor_fallback → "#" + md5(nome)[:6]
+    Tag.cor_exibicao     → cor se preenchido, senão hash
+
+  TAMANHOS PADRÃO (classes Tailwind):
+    sm: w-10 h-10  (MusicaRow, fila)
+    md: w-16 h-16  (card compacto)
+    lg: w-40 h-40  (card principal)
+    xl: w-56 h-56  (página de álbum/artista)
+
+
+================================================================================
+9. ESTATÍSTICAS GLOBAIS DO ACERVO
+================================================================================
+
+  MOTIVO: transmite riqueza e dimensão do acervo. Exibir em rodapé da home
+          ou em card de boas-vindas para usuários não logados.
+
+  DADOS:
+    - Total de músicas    → Musica.objects.filter(status=True).count()
+    - Total de artistas   → Artista.objects.count()
+    - Total de álbuns     → Album.objects.filter(status=True).count()
+    - Total de playlists  → Playlist.objects.filter(publica=True).count()
+    - Total de coleções   → Colecao.objects.filter(publica=True).count()
+    - Total de usuários   → Usuario.objects.filter(is_active=True).count()
+    - Tempo total acervo  → sum(Musica.duracao) formatado em horas
+
+  IMPLEMENTAÇÃO:
+    - View/API: GET /api/estatisticas/globais/
+    - Cache Django: 1 hora (dados mudam raramente)
+    - Template tag: {% estatisticas_globais %} para uso no footer/home
+
+  EXIBIÇÃO SUGERIDA (home ou footer):
+    [🎵 1.234 músicas] [👤 89 artistas] [💿 156 álbuns] [⏱ 289h de música]
+
+
+================================================================================
+10. PLAYER — MÓDULO CENTRAL
+================================================================================
+
+  O player é fixo no rodapé, sempre visível após login.
+  Estado persistido via EstadoPlayer (model) + API.
+
+  ELEMENTOS DO PLAYER:
+    Esquerda:
+      - Capa da música atual (56px quadrada) com fallback dinâmico
+      - Nome da música (truncado, link) + Artista (link)
+      - Botão curtir (coração — toggle CurtidaMusica)
+
+    Centro:
+      - Controles: anterior | play/pause | próximo
+      - Barra de progresso clicável (seek)
+      - Tempo atual / duração total
+      - Indicador "Rádio ativa" quando aplicável
+
+    Direita:
+      - Shuffle (toggle modo_aleatorio)
+      - Repeat (cicla: none → one → all)
+      - Volume (slider)
+      - Adicionar à fila
+      - Adicionar a playlist/lista
+      - Modo TV (ícone — link para /tv/)
+
+  PERSISTÊNCIA (API PATCH /api/player/estado/):
+    - Ao mudar volume/modo    → salvar
+    - A cada 5s de play       → salvar posicao_segundos
+    - Ao trocar música        → salvar musica_atual, resetar posicao
+    - Ao carregar o site      → GET /api/player/estado/ e restaurar
+
+  TECLAS DE ATALHO:
+    Espaço     → play/pause     |  M           → mute
+    ← →        → seek ±5s       |  Shift + ← → → faixa ant/próx
+    Ctrl+K     → busca universal |  Ctrl+Q      → adicionar à fila
+
+
+================================================================================
+11. MODO TV
+================================================================================
+
+  MOTIVO: uso em Smart TV, Chromecast ou monitor de sala — experiência
+          passiva e de distância, sem necessidade de mouse/teclado fino.
+          Inspiração: Jellyfin TV mode, Plex TV.
+
+  URL: /tv/  (hub) | /tv/album/<slug>/ | /tv/artista/<slug>/
+
+  CARACTERÍSTICAS:
+    - Layout full-screen sem sidebar nem topbar
+    - Capas grandes: 300px+ com gradiente de fundo dominante da capa
+    - Texto mínimo: apenas título, artista e progresso
+    - Navegação por setas do teclado (D-pad compatible)
+    - Player central em destaque — faixa atual com capa grande
+    - Fila lateral visível à direita (próximas faixas)
+    - Fundo: cor dominante extraída da capa (ou gradiente dinâmico)
+
+  IMPLEMENTAÇÃO:
+    - Template separado: templates/tv/base_tv.html
+    - Mesmos dados/views, apenas template diferente
+    - Parâmetro opcional: ?layout=tv → redireciona para template TV
+    - CSS: Tailwind full-screen, sem overflow, font-size maior (text-2xl+)
+    - JS: navegação por arrow keys + Enter
+
+  ACESSO:
+    - Link no player (ícone de TV)
+    - URL direta: /tv/
+
+
+================================================================================
+12. BUSCA UNIVERSAL INSTANTÂNEA
+================================================================================
+
+  POSIÇÃO: input no topbar, sempre visível (Ctrl+K para focar)
+
+  COMPORTAMENTO:
+    - Debounce: 300ms de inatividade
+    - Mínimo 2 caracteres
+    - Resultado em dropdown agrupado
+
+  GRUPOS (em ordem):
+    1. Músicas   → título + artista + álbum + duração + capa mini
+    2. Artistas  → nome + total álbuns + foto
+    3. Álbuns    → nome + artista + ano + capa
+    4. Playlists → nome + faixas + dono
+    5. Coleções  → nome + itens + dono
+    6. Tags      → nome + badge colorido + total músicas
+
+  API: GET /api/busca/?q=<termo>
+    - Q objects com OR nos campos relevantes
+    - select_related obrigatório
+    - 5 resultados por grupo
+    - Ordenação: iexact > istartswith > icontains
+
+  PÁGINA COMPLETA: /busca/?q=<termo>
+    → todos os resultados sem limite, com filtros por tipo
+
+
+================================================================================
+13. SISTEMA DE COMPARTILHAMENTO
+================================================================================
+
+  PÁGINAS COMPARTILHÁVEIS:
+    - Artista   → /artista/<slug>/       (sempre público)
+    - Álbum     → /album/<slug>/         (sempre público)
+    - Playlist  → /playlist/<id>/        (somente se publica=True)
+    - Coleção   → /colecao/<id>/         (somente se publica=True)
+
+  FUNCIONALIDADES:
+    - Botão "Copiar link" (clipboard API)
+    - Modal de compartilhamento com QR Code
+    - QR Code: GET /qr/<tipo>/<slug_ou_id>/ → retorna PNG
+    - Cache QR: 24h para evitar regeneração
+    - Lib: pip install qrcode[pil]
+
+
+================================================================================
+14. PWA — PROGRESSIVE WEB APP
+================================================================================
+
+  MOTIVO: instalação no celular como app, ícone próprio, experiência nativa.
+          Especialmente útil para uso familiar no smartphone.
+
+  IMPLEMENTAÇÃO:
+
+    manifest.json (em /static/):
+      {
+        "name": "Sistema Musical",
+        "short_name": "Músicas",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#121212",
+        "theme_color": "#121212",
+        "icons": [
+          { "src": "/static/icons/icon-192.png", "sizes": "192x192" },
+          { "src": "/static/icons/icon-512.png", "sizes": "512x512" }
+        ]
+      }
+
+    service-worker.js:
+      - Cache First para estáticos (CSS, JS, imagens)
+      - Network First para conteúdo dinâmico (HTML, API)
+      - Offline fallback page: /offline/
+
+    Meta tags no base.html:
+      <link rel="manifest" href="/static/manifest.json">
+      <meta name="theme-color" content="#121212">
+      <meta name="mobile-web-app-capable" content="yes">
+      <meta name="apple-mobile-web-app-capable" content="yes">
+
+    Campo Download.sincronizado:
+      - Service worker marca True via API quando arquivo está em cache local
+      - UI: ícone de check verde na lista de downloads quando sincronizado
+
+  BIBLIOTECA: django-pwa ou implementação manual (preferir manual para controle)
+
+
+================================================================================
+15. HOME — SEÇÕES E LÓGICA DE DADOS
+================================================================================
+
+  SEÇÃO                    | QUERY BASE
+  ─────────────────────────|────────────────────────────────────────────────────
+  Continuar Ouvindo        | HistoricoReproducao
+                           |   .filter(usuario=user, concluida=False)
+                           |   .select_related('musica__album__artista')
+                           |   .order_by('-ultima_reprod')[:10]
+  ─────────────────────────|────────────────────────────────────────────────────
+  Em Alta Esta Semana      | Musica (annotated reprod_7d via HistoricoReproducao)
+                           |   .filter(ultima_reprod__gte=now-7d)
+                           |   .order_by('-reprod_periodo')[:10]
+                           |   (cache: 1h)
+  ─────────────────────────|────────────────────────────────────────────────────
+  Adicionados Recentemente | Musica.filter(status=True)
+                           |   .select_related('album__artista')
+                           |   .order_by('-criado')[:12]
+  ─────────────────────────|────────────────────────────────────────────────────
+  Mais Reproduzidos        | Musica.filter(status=True)
+                           |   .order_by('-total_reprod')[:12]
+  ─────────────────────────|────────────────────────────────────────────────────
+  Recomendados para Você   | Top artistas do histórico → álbuns não ouvidos
+                           |   (cache: 2h por usuário)
+  ─────────────────────────|────────────────────────────────────────────────────
+  Suas Curtidas Recentes   | CurtidaMusica.filter(usuario=user)
+                           |   .select_related('musica__album__artista')
+                           |   .order_by('-criado')[:8]
+  ─────────────────────────|────────────────────────────────────────────────────
+  Descobrir Artistas       | Artista.order_by('?')[:8]  (cache: 1h)
+  ─────────────────────────|────────────────────────────────────────────────────
+  Álbuns Aleatórios        | Album.filter(status=True).order_by('?')[:8]
+  ─────────────────────────|────────────────────────────────────────────────────
+  Últimos Downloads        | Download.filter(usuario=user)
+                           |   .select_related('musica__album')
+                           |   .order_by('-data_download')[:8]
+
+
+================================================================================
+16. PERFIL DO USUÁRIO — ESTATÍSTICAS
+================================================================================
+
+  DADOS EXIBIDOS:
+    - Foto de perfil com fallback (iniciais + gradiente)
+    - Nome, bio, tipo de conta (badge)
+
+  ESTATÍSTICAS PESSOAIS:
+    - Tempo total ouvido       → Usuario.tempo_formatado
+    - Músicas ouvidas          → HistoricoReproducao.filter(usuario).count()
+    - Artista mais ouvido      → artista com mais faixas no histórico
+    - Álbum mais ouvido        → álbum com mais faixas no histórico
+    - Total curtidas           → CurtidaMusica.filter(usuario).count()
+    - Total downloads          → Download.filter(usuario).count()
+    - Total playlists          → Playlist.filter(usuario).count()
+    - Total coleções           → Colecao.filter(usuario).count()
+    - Gênero favorito          → gênero mais frequente no histórico
+
+  TABS DO PERFIL:
+    - Visão Geral  (stats + atividade recente)
+    - Meus Álbuns  (criador+)
+    - Histórico    (HistoricoReproducao completo com paginação)
+    - Curtidas     (CurtidaMusica)
+    - Downloads    (com badge sincronizado/pendente)
+    - Playlists
+    - Coleções
+
+
+================================================================================
+17. ESTRUTURA DE URLS ALVO
+================================================================================
+
+  NAVEGAÇÃO PRINCIPAL:
+    /                              → Home
+    /explorar/                     → Explorar (hub)
+    /explorar/em-alta/             → Trending (tabs: 7d / 14d / 30d)
+    /explorar/generos/             → Gêneros com hierarquia
+    /explorar/genero/<slug>/       → Gênero + subgêneros + álbuns
+    /explorar/artistas/            → Listagem de artistas
+    /explorar/artista/<slug>/      → Artista + discografia + recomendados
+    /explorar/tags/                → Listagem de tags
+    /explorar/tag/<slug>/          → Músicas e álbuns com a tag
+    /explorar/novidades/           → Lançamentos recentes
+    /biblioteca/                   → Biblioteca pessoal (hub)
+    /biblioteca/historico/         → Histórico de reprodução
+    /biblioteca/downloads/         → Músicas baixadas
+    /biblioteca/playlists/         → Minhas playlists
+    /biblioteca/colecoes/          → Minhas coleções
+    /favoritos/                    → Hub de favoritos
+    /favoritos/curtidas/           → Músicas curtidas
+    /favoritos/listas/             → Listas de favoritos
+    /favoritos/listas/<id>/        → Detalhes de uma lista
+
+  CONTEÚDO:
+    /albuns/                       → Listagem geral
+    /album/<slug>/                 → Álbum + tracklist + player
+    /album/novo/                   → Criar álbum (criador+)
+    /album/<slug>/editar/          → Editar álbum
+    /album/<slug>/faixas/          → Gerenciar faixas
+
+  RÁDIO E TV:
+    /radio/<tipo>/<slug>/          → Iniciar rádio
+    /tv/                           → Modo TV (hub)
+    /tv/album/<slug>/              → Álbum em modo TV
+
+  UTILITÁRIOS:
+    /busca/                        → Busca completa
+    /qr/<tipo>/<slug_ou_id>/       → QR Code PNG
+    /offline/                      → Página offline (PWA fallback)
+    /perfil/                       → Perfil do usuário
+    /perfil/editar/                → Editar perfil
+    /usuarios/                     → Gestão de usuários (admin)
+
+  API DRF:
+    /api/musicas/                  → CRUD músicas
+    /api/albuns/                   → CRUD álbuns
+    /api/artistas/                 → CRUD artistas
+    /api/generos/                  → CRUD gêneros
+    /api/tags/                     → CRUD tags
+    /api/playlists/                → CRUD playlists
+    /api/colecoes/                 → CRUD coleções
+    /api/favoritos/                → CRUD listas de favoritos
+    /api/curtidas/                 → Toggle curtida
+    /api/downloads/                → Downloads
+    /api/historico/                → Histórico de reprodução
+    /api/fila/                     → Fila de reprodução
+    /api/player/estado/            → GET/PATCH estado do player
+    /api/busca/                    → Busca universal
+    /api/radio/gerar/              → Gerar fila de rádio
+    /api/estatisticas/globais/     → Estatísticas do acervo
+    /api/recomendacoes/<tipo>/<id>/→ Recomendações por contexto
+
+
+================================================================================
+18. PERMISSÕES POR TIPO DE USUÁRIO
+================================================================================
+
+  AÇÃO                             | ouvinte | criador | moderador | admin
+  ───────────────────────────────────────────────────────────────────────────
+  Ver conteúdo público              |   SIM   |   SIM   |    SIM    |  SIM
+  Reproduzir e baixar músicas       |   SIM   |   SIM   |    SIM    |  SIM
+  Curtir músicas                    |   SIM   |   SIM   |    SIM    |  SIM
+  Criar playlists/coleções/favs     |   SIM   |   SIM   |    SIM    |  SIM
+  Usar rádio automática             |   SIM   |   SIM   |    SIM    |  SIM
+  Criar álbum/artista/música        |   NÃO   |   SIM   |    SIM    |  SIM
+  Editar próprio conteúdo           |   NÃO   |   SIM   |    SIM    |  SIM
+  Editar conteúdo de outros         |   NÃO   |   NÃO   |    SIM    |  SIM
+  Remover conteúdo de outros        |   NÃO   |   NÃO   |    SIM    |  SIM
+  Gerir tags globais                |   NÃO   |   NÃO   |    SIM    |  SIM
+  Gerir usuários                    |   NÃO   |   NÃO   |    NÃO    |  SIM
+  Painel Django admin               |   NÃO   |   NÃO   |    NÃO    |  SIM
+
+
+================================================================================
+19. COMPONENTES DE UI PRIORITÁRIOS (TailwindCSS + DaisyUI)
+================================================================================
+
+  LAYOUT BASE:
+    - Sidebar fixa 240px (desktop) com navegação principal
+    - Bottom navigation 5 ícones (mobile)
+    - Topbar: busca universal (Ctrl+K) + avatar + badge trending
+    - Player fixo rodapé 64px
+    - Área de conteúdo com scroll independente
+    - DaisyUI theme: "night" ou customizado (#121212)
+
+  CARDS:
+    - AlbumCard     → capa quadrada + fallback + nome + artista + ano + tags
+    - ArtistCard    → foto circular + fallback + nome + total álbuns
+    - GeneroCard    → banner + cor_destaque + nome + subgêneros badge
+    - TagBadge      → pill colorida com cor da tag
+    - MusicaRow     → nº + capa mini + título + artista + duração + curtir + ações
+    - PlaylistCard  → capa + nome + faixas + badge público/privado
+    - ColecaoCard   → imagem + nome + itens + badge tipo
+    - TrendingCard  → posição + variação (↑↓) + info da música/álbum/artista
+
+  SEÇÕES DA HOME:
+    - SectionRow    → título + "ver todos" + scroll horizontal de cards
+    - TrendingRow   → lista vertical com posição e variação de ranking
+
+  PÁGINAS:
+    - Home          → SectionRows empilhados
+    - Explorar      → Grid gêneros + artistas destaque + Em Alta preview
+    - Artista       → Banner + foto + bio + recomendados + discografia
+    - Álbum         → Capa grande + meta + tags + tracklist + recomendados
+    - Biblioteca    → Tabs: Histórico / Downloads / Playlists / Coleções
+    - Favoritos     → Curtidas (grid) + Listas (cards)
+    - Perfil        → Avatar + stats cards + tabs atividade
+    - TV            → Full-screen, capa dominante, texto mínimo
+
+  MODAIS:
+    - Criar/editar álbum, artista, playlist, coleção, lista de favoritos
+    - Adicionar à playlist / coleção / lista
+    - Compartilhar (link + QR Code)
+    - Criar tag
+    - Confirmar remoção
+
+
+================================================================================
+20. ORDEM DE IMPLEMENTAÇÃO — PRIORIDADE
+================================================================================
+
+  PRIORIDADE ALTA (implementar primeiro — maior impacto imediato)
+  ───────────────────────────────────────────────────────────────
+
+  FASE 1 — Modelos base
+    01. Criar model Artista + Tag
+    02. Atualizar Estilo (slug, pai, descricao, imagem, cor_destaque)
+    03. Atualizar Album  (slug, descricao, ano_lancamento, artista FK, tags M2M)
+    04. Atualizar Musica (slug, numero_faixa, duracao, letra, total_reprod, tags M2M)
+    05. Atualizar Usuario (tipo_usuario, foto_perfil, bio, tempo_total_seg)
+    06. Migrations + script cantor → Artista
+
+  FASE 2 — Consumo e engajamento
+    07. Criar HistoricoReproducao + signals (Musica.total_reprod, Usuario.tempo_total_seg)
+    08. Criar CurtidaMusica
+    09. Criar EstadoPlayer + signal post_save Usuario
+    10. Criar Download (com campo sincronizado)
+    11. Criar FilaReproducao
+    12. Migrations
+
+  FASE 3 — Organização pessoal
+    13. Criar Playlist + ItemPlaylist
+    14. Criar Colecao + ItemColecao
+    15. Criar ListaFavoritos + ItemListaFavoritos
+    16. Migrations
+
+  FASE 4 — URLs, Views e API
+    17. Reorganizar urls.py completo
+    18. CBVs para Artista, Tag, nova navegação
+    19. Views Perfil com estatísticas pessoais
+    20. API DRF: todos os serializers e viewsets
+    21. API busca universal
+    22. API player estado
+    23. API curtidas (toggle)
+    24. API trending (annotation + cache)
+    25. API recomendações (rule-based)
+    26. View QR Code
+    27. View estatísticas globais (cache)
+
+  FASE 5 — Frontend
+    28. Remover Bootstrap 5 + instalar TailwindCSS + DaisyUI
+    29. Configurar dark theme e paleta de cores
+    30. Layout base (sidebar + topbar + player + conteúdo)
+    31. Player completo (controles + seek + volume + persistência)
+    32. Componentes de card (Album, Artist, Genre, Tag, Music, Playlist)
+    33. Home com seções dinâmicas + trending
+    34. Busca universal (dropdown + página)
+    35. Páginas individuais (artista, álbum, biblioteca, perfil, favoritos)
+    36. Sistema de capas dinâmicas (templatetag + gradiente)
+    37. Modais (criar/editar/compartilhar)
+    38. QR Code no modal de compartilhamento
+
+  ─────────────────────────────────────────────────────────────────────────────
+
+  PRIORIDADE MÉDIA (após fase 5 estável)
+  ──────────────────────────────────────
+
+  FASE 6 — Recursos de médio impacto
+    39. Sistema de Tags completo (CRUD admin + navegação + badges)
+    40. PWA: manifest.json + service-worker + meta tags + offline page
+    41. Estatísticas globais do acervo (view + cache + exibição)
+
+  ─────────────────────────────────────────────────────────────────────────────
+
+  PRIORIDADE FUTURA (roadmap)
+  ──────────────────────────
+
+  FASE 7 — Recursos avançados
+    42. Rádio automática (algoritmo + API + UI)
+    43. Modo TV (/tv/ + template TV + navegação D-pad)
+    44. Experiência offline avançada (service worker cache de áudio + sync status)
+    45. Revisão da FilaReproducao (migrar fila ativa para Redis ou localStorage puro)
+
+
+================================================================================
+PROGRESSO DE IMPLEMENTAÇÃO
+================================================================================
+Última atualização: 2026-06-16
+
+LEGENDA: [OK] Concluído | [->] Próximo | [ ] Pendente
+
+────────────────────────────────────────────────────────────────────────────────
+SESSÃO 1 — Modelos base                                              [OK] FEITO
+────────────────────────────────────────────────────────────────────────────────
+  [OK] apps/core/models.py     → Usuario atualizado
+         + tipo_usuario (admin/moderador/criador/ouvinte)
+         + foto_perfil, bio, tempo_total_seg
+         + properties: tempo_formatado, cor_fallback, artistas_favoritos
+         - removido: is_administrator
+
+  [OK] apps/album/models.py    → Reescrito completo
+         + Tag (novo model: nome, slug, cor)
+         + Estilo (slug, pai FK self, descricao, imagem, cor_destaque)
+         + Artista (novo model: nome, slug, foto, bio, nacionalidade)
+         + Album (artista FK substituiu cantor CharField,
+                  + slug, descricao, ano_lancamento, tags M2M)
+         + Musica (+ slug, numero_faixa, duracao, letra,
+                     total_reprod, tags M2M, ordering por faixa)
+
+  [OK] apps/album/admin.py     → Atualizado (Tag, Artista registrados,
+                                  cantor removido)
+  [OK] apps/core/admin.py      → Atualizado (is_administrator removido,
+                                  tipo_usuario adicionado)
+  [OK] Migrations limpas e aplicadas → manage.py check: 0 issues
+
+  BUGS CORRIGIDOS (2026-06-10):
+  [OK] apps/album/views.py     → AddAlbum: cantor → artista nos fields
+                                  + descricao, ano_lancamento, tags adicionados
+  [OK] apps/album/serializers.py → Reescrito completo:
+         + TagSerializer, ArtistaSerializer (novos)
+         + EstiloSerializer, AlbumSerializer, MusicaSerializer (atualizados,
+           cantor removido, campos novos incluídos, computed fields via ReadOnly)
+         + HistoricoReproducaoSerializer, CurtidaMusicaSerializer,
+           EstadoPlayerSerializer, DownloadSerializer, FilaReproducaoSerializer
+  [OK] apps/album/views1.py    → Deletado (arquivo órfão duplicado)
+
+────────────────────────────────────────────────────────────────────────────────
+SESSÃO 2 — Modelos de consumo                                        [OK] FEITO
+────────────────────────────────────────────────────────────────────────────────
+  [OK] apps/album/models.py → adicionados:
+         HistoricoReproducao (usuario, musica, posicao_seg, ultima_reprod,
+                              total_reprod, concluida + index ultima_reprod)
+         CurtidaMusica       (usuario, musica, criado)
+         EstadoPlayer        (OneToOne Usuario, musica_atual, posicao,
+                              volume, modo_repeticao, modo_aleatorio)
+         Download            (usuario, musica, data_download, sincronizado)
+         FilaReproducao      (usuario, musica, ordem, adicionado_em)
+
+  [OK] apps/album/signals.py  → Criado:
+         criar_estado_player          (post_save Usuario → EstadoPlayer)
+         atualizar_musica_total_reprod (post_save Historico → Musica.total_reprod)
+         atualizar_usuario_tempo_total (post_save Historico → Usuario.tempo_total_seg)
+
+  [OK] apps/album/apps.py     → AlbumConfig.ready() importa signals
+  [OK] apps/album/admin.py    → Todos os 5 novos models registrados
+  [OK] Migration 0002 aplicada → manage.py check: 0 issues
+
+────────────────────────────────────────────────────────────────────────────────
+SESSÃO 3 — Modelos de organização                                    [OK] FEITO
+────────────────────────────────────────────────────────────────────────────────
+  [OK] Playlist     + ItemPlaylist       → total_faixas, duracao_total
+  [OK] Colecao      + ItemColecao        → total_itens, clean() musica XOR album
+  [OK] ListaFavoritos + ItemListaFavoritos → total_itens, clean() musica XOR album
+  [OK] Admin: inlines TabularInline para cada model filho
+  [OK] Serializers: PlaylistSerializer, ItemPlaylistSerializer,
+         ColecaoSerializer, ItemColecaoSerializer,
+         ListaFavoritosSerializer, ItemListaFavoritosSerializer
+         (SerializerMethodField para tipo, musica_nome, album_nome, artista_nome)
+  [OK] Migration 0003 aplicada → manage.py check: 0 issues
+
+────────────────────────────────────────────────────────────────────────────────
+SESSÃO 4 — Frontend base (TailwindCSS + DaisyUI)                     [OK] FEITO
+────────────────────────────────────────────────────────────────────────────────
+  [OK] Bootstrap 5 + crispy_forms + crispy_bootstrap5 removidos do settings.py
+  [OK] TailwindCSS v3 Play CDN + DaisyUI v4 CDN configurados
+  [OK] Dark theme personalizado: #121212 bg, #1e1e1e surface, #1db954 accent
+         via CSS vars [data-theme="night"] sobrescritos
+  [OK] templates/base/base.html reescrito completo:
+         + Topbar fixo (64px): logo, busca universal (Ctrl+K), avatar/dropdown
+         + Sidebar fixa (240px, desktop): Home/Explorar/Biblioteca/Favoritos/Acervo
+         + Mobile bottom nav (56px): 5 itens com ícones SVG inline
+         + Player fixo rodapé (80px): capa + info + curtir | controles + seek | volume
+         + JavaScript Player: HTML5 audio, play/pause, seek, volume, mute,
+           shuffle, repeat (none/one/all), teclas de atalho (Space/←/→/M/Ctrl+K)
+         + Busca com debounce 300ms (shell — API na Sessão 5)
+         + Sidebar toggle mobile com overlay
+         + Flash messages DaisyUI
+  [OK] templates/registration/login.html reescrito: dark standalone, sem Bootstrap
+  [OK] Templates com crispy removidos/atualizados:
+         album_add.html, add_musica.html (xhr+progress), estilo_add.html,
+         adicionar_usuario.html — todos usam {{ form.as_div }} + CSS .ms-form
+         lista_albuns.html: cantor → artista corrigido
+         generos.html, generos_especificos.html, lista_estilos.html, musicas.html
+  [OK] manage.py check: 0 issues
+
+────────────────────────────────────────────────────────────────────────────────
+SESSÃO 5 — Views, URLs e API DRF                                     [OK] FEITO
+────────────────────────────────────────────────────────────────────────────────
+  [OK] urls.py reorganizado com nova estrutura de navegação
+  [OK] CBVs: ExplorarView, BuscaView, BibliotecaView, FavoritosView,
+             PerfilView, TrendingView, TagListView, TagDetailView,
+             PlaylistDetailView, ColecaoDetailView, ListaFavoritosDetailView,
+             TVView, TVAlbumView, AlbumDetailView, ArtistaDetailView,
+             EditarAlbumView, AddArtistaView, EditarArtistaView
+  [OK] PerfilView com estatísticas completas (6 abas, artista/gênero favorito)
+  [OK] API DRF completa: api_views.py + api_urls.py + permissions.py
+         ViewSets: Tag, Estilo, Artista, Album, Musica, HistoricoReproducao,
+                   CurtidaMusica, Download, FilaReproducao, Playlist,
+                   ItemPlaylist, Colecao, ItemColecao, ListaFavoritos,
+                   ItemListaFavoritos
+         Views especiais: BuscaAPIView, TrendingAPIView, EstatisticasGlobaisView,
+                          RadioGerarView, RecomendacoesView, EstadoPlayerView,
+                          CurtidaToggleView, HistoricoUpdateView, DownloadArquivoView
+  [OK] QR Code: view QRCodeView + URL /qr/<tipo>/<ref>/ + lib qrcode[pil] instalada
+
+────────────────────────────────────────────────────────────────────────────────
+SESSÃO 6 — Home, Componentes de UI, Player integrado                 [OK] FEITO
+────────────────────────────────────────────────────────────────────────────────
+  [OK] Home com 8 seções dinâmicas (core/views.py + templates/core/home.html)
+  [OK] Templatetags: album_cover, artista_cover, tag_badge (gradient fallback)
+  [OK] Player: integração completa com API
+         (HistoricoReproducao PATCH a cada 5s, EstadoPlayer GET/PATCH,
+          curtida toggle, checkCurtida ao trocar música)
+  [OK] Páginas: explorar, album_detail, artista_detail, biblioteca, favoritos,
+               perfil, em_alta, busca, tags, tag_detail, playlist_detail,
+               colecao_detail, lista_favoritos_detail, offline, artista_add/edit,
+               album_edit
+  [OK] Modo TV: templates/tv/base_tv.html, index.html, album.html
+  [OK] Modais no base.html: Adicionar à playlist, Criar playlist,
+                             Compartilhar (+ QR Code), Criar Coleção,
+                             Criar Lista de Favoritos
+  [OK] Busca universal com dropdown conectada a /api/busca/ (debounce 300ms)
+  [OK] PWA: manifest.json + sw.js (cache estáticos, offline fallback)
+  [OK] Bug fix: perfil.html, playlist_detail.html, colecao_detail.html,
+               lista_favoritos_detail.html — substituídos .username/.get_full_name
+               por .nome e .email (campo correto do model AbstractBaseUser)
+  [OK] BibliotecaView: seção Coleções adicionada
+  [OK] requirements.txt regenerado (inclui djangorestframework + qrcode)
+
+
+================================================================================
+FIM DO DOCUMENTO — v3.0
+================================================================================

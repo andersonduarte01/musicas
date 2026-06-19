@@ -1,0 +1,82 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% block titulo %}Adicionar Músicas{% endblock %}
+{% block conteudo %}
+<div class="max-w-2xl mx-auto px-4 py-8">
+
+  <div class="mb-6">
+    <h1 class="text-white text-2xl font-bold">Adicionar Músicas</h1>
+    <p class="text-[#b3b3b3] text-sm mt-1">Selecione um ou mais arquivos MP3</p>
+  </div>
+
+  <div class="bg-[#1e1e1e] rounded-2xl p-6 border border-[#333333]">
+    <form id="upload-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-error text-sm mb-4 py-2">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <div class="ms-form">
+        {{ form.as_div }}
+      </div>
+
+      <!-- Barra de progresso do upload -->
+      <div id="progress-wrapper" class="mb-4 hidden">
+        <p class="text-[#b3b3b3] text-sm mb-2">Enviando arquivos…</p>
+        <div class="w-full bg-[#282828] rounded-full h-2">
+          <div id="progress-bar" class="bg-[#1db954] h-2 rounded-full transition-all" style="width: 0%"></div>
+        </div>
+        <p id="progress-text" class="text-[#b3b3b3] text-xs mt-1">0%</p>
+      </div>
+
+      <div class="flex gap-3 mt-4">
+        <button type="submit" id="btn-submit"
+                class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full flex-1">
+          Enviar Músicas
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('upload-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const form    = this;
+  const btn     = document.getElementById('btn-submit');
+  const wrapper = document.getElementById('progress-wrapper');
+  const bar     = document.getElementById('progress-bar');
+  const text    = document.getElementById('progress-text');
+  const xhr     = new XMLHttpRequest();
+
+  btn.disabled = true;
+  btn.textContent = 'Enviando…';
+  wrapper.classList.remove('hidden');
+
+  xhr.upload.addEventListener('progress', evt => {
+    if (evt.lengthComputable) {
+      const pct = Math.round((evt.loaded / evt.total) * 100);
+      bar.style.width  = pct + '%';
+      text.textContent = pct + '%';
+    }
+  });
+
+  xhr.addEventListener('load', () => {
+    if (xhr.status === 200 || xhr.status === 302) {
+      const dest = xhr.responseURL || '{% url "album:lista_albuns" %}';
+      window.location.href = dest;
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Enviar Músicas';
+      wrapper.classList.add('hidden');
+      alert('Erro ao enviar. Tente novamente.');
+    }
+  });
+
+  xhr.open('POST', form.action || window.location.href);
+  xhr.send(new FormData(form));
+});
+</script>
+{% endblock %}

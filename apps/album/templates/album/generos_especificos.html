@@ -1,0 +1,49 @@
+{% extends 'base/base.html' %}
+{% block titulo %}{{ estilo.estilo|default:albuns.0.estilo|default:"Gênero" }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6 pb-6">
+
+  <div class="flex items-center gap-3">
+    <a href="{% url 'album:explorar_generos' %}" class="text-[#b3b3b3] hover:text-white transition">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </a>
+    <h1 class="text-white text-2xl font-bold">{{ estilo.estilo|default:albuns.0.estilo|default:"Gênero" }}</h1>
+  </div>
+
+  {# ── Subgêneros ────────────────────────────────────────────────────────── #}
+  {% if subgeneros %}
+  <div class="flex flex-wrap gap-2">
+    {% for sub in subgeneros %}
+    <a href="{% url 'album:explorar_genero' slug=sub.slug %}"
+       class="badge badge-outline text-[#b3b3b3] border-[#535353] hover:text-white hover:border-white rounded-full px-3 py-1 text-xs transition">
+      {{ sub.estilo }} <span class="text-[#535353] ml-1">{{ sub.total }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if albuns %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+    {% for album in albuns %}
+    <div class="bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition group">
+      <a href="{% url 'album:album_detail' slug=album.slug %}" class="block">
+        <div class="aspect-square rounded-lg overflow-hidden mb-3">
+          <img src="{{ album.capa|album_thumb }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" alt="{{ album.nome_album }}">
+        </div>
+        <p class="text-white text-sm font-semibold truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate mt-0.5">{{ album.artista.nome }}</p>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-20">
+    <p class="text-[#b3b3b3]">Nenhum álbum neste gênero.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

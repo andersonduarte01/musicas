@@ -1,0 +1,89 @@
+{% extends 'base/base.html' %}
+{% block titulo %}#{{ tag.nome }}{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-8 pb-6">
+
+  {# Header #}
+  <div class="flex items-end gap-6">
+    <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#1db954] to-[#158a3e] flex items-center justify-center flex-shrink-0">
+      <span class="text-black text-4xl font-black">#</span>
+    </div>
+    <div>
+      <p class="text-[#b3b3b3] text-xs uppercase tracking-widest">Tag</p>
+      <h1 class="text-white text-4xl font-black">#{{ tag.nome }}</h1>
+      <p class="text-[#b3b3b3] text-sm mt-1">
+        {{ musicas|length }} música{{ musicas|length|pluralize }} · {{ albuns|length }} álbum{{ albuns|length|pluralize:"ns" }}
+      </p>
+    </div>
+  </div>
+
+  {# Músicas #}
+  {% if musicas %}
+  <div>
+    <h2 class="text-white text-lg font-bold mb-3">Músicas</h2>
+    <div class="bg-[#0a0a0a] rounded-xl overflow-hidden">
+      {% for musica in musicas %}
+      <div class="flex items-center gap-4 px-4 py-3 hover:bg-white/5 transition group cursor-pointer"
+           onclick="Player.play({
+             url:    '{{ musica.arquivo_musical.url }}',
+             id:     {{ musica.id }},
+             titulo: '{{ musica.musica|escapejs }}',
+             artista:'{{ musica.album.artista.nome|escapejs }}',
+             album:  '{{ musica.album.nome_album|escapejs }}',
+             capa:   '{{ musica.album.capa|album_thumb }}'
+           })">
+        <span class="text-[#b3b3b3] text-sm w-6 text-right group-hover:hidden tabular-nums">{{ forloop.counter }}</span>
+        <button class="w-4 h-4 hidden group-hover:flex items-center justify-center text-white">
+          <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <img src="{{ musica.album.capa|album_thumb }}" alt=""
+             class="w-10 h-10 rounded object-cover flex-shrink-0">
+        <div class="flex-1 min-w-0">
+          <p class="text-white text-sm truncate">{{ musica.musica }}</p>
+          <p class="text-[#b3b3b3] text-xs truncate">
+            <a href="{% url 'album:artista_detail' slug=musica.album.artista.slug %}"
+               onclick="event.stopPropagation()"
+               class="hover:text-white transition">{{ musica.album.artista.nome }}</a>
+            ·
+            <a href="{% url 'album:album_detail' slug=musica.album.slug %}"
+               onclick="event.stopPropagation()"
+               class="hover:text-white transition">{{ musica.album.nome_album }}</a>
+          </p>
+        </div>
+        <span class="text-[#b3b3b3] text-xs tabular-nums">
+          {{ musica.total_reprod|default:0 }}
+          <svg class="w-3 h-3 inline ml-0.5 opacity-50" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# Álbuns #}
+  {% if albuns %}
+  <div>
+    <h2 class="text-white text-lg font-bold mb-3">Álbuns</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+      {% for album in albuns %}
+      <a href="{% url 'album:album_detail' slug=album.slug %}"
+         class="group bg-[#1e1e1e] rounded-xl p-3 hover:bg-[#282828] transition">
+        <img src="{{ album.capa|album_thumb }}" alt="{{ album.nome_album }}"
+             class="w-full aspect-square rounded-lg object-cover mb-3 group-hover:opacity-80 transition">
+        <p class="text-white text-sm font-semibold truncate">{{ album.nome_album }}</p>
+        <p class="text-[#b3b3b3] text-xs truncate">{{ album.artista.nome }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not musicas and not albuns %}
+  <div class="text-center py-20">
+    <p class="text-[#b3b3b3]">Nenhum conteúdo encontrado para esta tag.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

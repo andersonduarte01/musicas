@@ -1,0 +1,43 @@
+{% extends 'base/base.html' %}
+{% block titulo %}Editar {{ object.nome_album }}{% endblock %}
+
+{% block conteudo %}
+<div class="max-w-lg mx-auto space-y-6 pb-6">
+
+  <div class="flex items-center gap-3">
+    <a href="{% url 'album:album_detail' slug=object.slug %}" class="text-[#b3b3b3] hover:text-white transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/>
+      </svg>
+    </a>
+    <h1 class="text-white text-xl font-bold">Editar Álbum</h1>
+  </div>
+
+  {% if object.capa %}
+  <div class="flex items-center gap-4">
+    <img src="{{ object.capa|thumb }}" alt="{{ object.nome_album }}"
+         class="w-20 h-20 rounded-xl object-cover">
+    <div>
+      <p class="text-white font-semibold">{{ object.nome_album }}</p>
+      <p class="text-[#b3b3b3] text-sm">Capa atual</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="ms-form space-y-4">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div class="flex gap-3 pt-2">
+      <button type="submit"
+              class="btn bg-[#1db954] hover:bg-[#1ed760] text-black font-bold border-0 rounded-full px-8">
+        Salvar
+      </button>
+      <a href="{% url 'album:album_detail' slug=object.slug %}"
+         class="btn btn-ghost border-[#535353] text-[#b3b3b3] hover:text-white rounded-full">
+        Cancelar
+      </a>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
