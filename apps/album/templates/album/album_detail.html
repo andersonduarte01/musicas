@@ -39,6 +39,23 @@
       <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20 12V6H4v6a8 8 0 0 0 16 0zm-8 6a6 6 0 0 1-6-6H6a6 6 0 0 0 12 0h-.003A6 6 0 0 1 12 18zM1 6h22v2H1z"/></svg>
       Rádio
     </button>
+    {% if user.is_authenticated %}
+    <button id="btn-download-album"
+            onclick="_downloadAlbum()"
+            class="btn btn-outline border-[#535353] hover:border-white text-white rounded-full gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+      </svg>
+      Baixar álbum
+    </button>
+    <button onclick="_abrirModalAlbumPlaylist()"
+            class="btn btn-outline border-[#535353] hover:border-white text-white rounded-full gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17H3m6-5H3m6-5H3M17 3v18m-4-4l4 4 4-4"/>
+      </svg>
+      Add à playlist
+    </button>
+    {% endif %}
     <a href="{% url 'album:tv_album' slug=album.slug %}"
        class="btn btn-ghost border-[#535353] hover:border-white text-[#b3b3b3] hover:text-white rounded-full gap-2">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -103,6 +120,11 @@
       <span class="text-[#b3b3b3] text-xs hidden sm:block tabular-nums">{{ musica.total_reprod }}</span>
       {% if user.is_authenticated %}
       <div class="opacity-0 group-hover:opacity-100 flex items-center gap-1">
+        <button onclick="event.stopPropagation(); _iniciarRadioMusica({{ musica.id }})"
+                class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-[#1db954] transition"
+                title="Iniciar rádio desta música">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20 12V6H4v6a8 8 0 0 0 16 0zm-8 6a6 6 0 0 1-6-6H6a6 6 0 0 0 12 0h-.003A6 6 0 0 1 12 18zM1 6h22v2H1z"/></svg>
+        </button>
         <button onclick="event.stopPropagation(); openModalPlaylist({{ musica.id }})"
                 class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition"
                 title="Adicionar à playlist">
@@ -154,6 +176,20 @@
 
 </div>
 
+{% if user.is_authenticated %}
+<dialog id="modal-album-playlist" class="modal">
+  <div class="modal-box bg-[#1e1e1e] max-w-sm">
+    <h3 class="font-bold text-lg text-white mb-1">Adicionar álbum à playlist</h3>
+    <p class="text-[#b3b3b3] text-xs mb-4">{{ musicas|length }} faixas serão adicionadas</p>
+    <div id="modal-album-playlist-list" class="max-h-72 overflow-y-auto space-y-1"></div>
+    <div class="modal-action mt-4">
+      <form method="dialog"><button class="btn btn-ghost text-[#b3b3b3]">Cancelar</button></form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+{% endif %}
+
 {% block extra_js %}
 <script>
 const ALBUM_ID   = {{ album.id }};
@@ -191,7 +227,29 @@ async function _iniciarRadio() {
       titulo: m.musica,
       artista:m.artista_nome,
       album:  m.album_nome,
-      capa:   '',
+      capa:   m.capa || '',
+    }));
+    Player.setQueue(tracks, 0);
+    Player.setRadioMode(true);
+  } catch {}
+}
+
+async function _iniciarRadioMusica(musicaId) {
+  try {
+    const res = await fetch('/api/radio/gerar/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ tipo: 'musica', id: musicaId }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const tracks = data.fila.map(m => ({
+      id:     m.id,
+      url:    m.arquivo_musical,
+      titulo: m.musica,
+      artista:m.artista_nome,
+      album:  m.album_nome,
+      capa:   m.capa || '',
     }));
     Player.setQueue(tracks, 0);
     Player.setRadioMode(true);
@@ -233,6 +291,75 @@ function _renderSecao(elId, titulo, albuns) {
 }
 
 document.addEventListener('DOMContentLoaded', _carregarRecomendacoes);
+
+{% if user.is_authenticated %}
+async function _downloadAlbum() {
+  if (!_faixas.length) return;
+  const btn   = document.getElementById('btn-download-album');
+  const total = _faixas.length;
+  btn.disabled = true;
+  let done = 0;
+  for (const f of _faixas) {
+    done++;
+    btn.textContent = `Baixando ${done}/${total}…`;
+    try {
+      const res = await fetch(`/api/downloads/${f.id}/arquivo/?cache=1`);
+      if (res.ok) {
+        const { url } = await res.json();
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
+          navigator.serviceWorker.controller.postMessage({ type: 'CACHE_AUDIO', url });
+      }
+    } catch {}
+  }
+  btn.innerHTML = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Baixado (${total})`;
+  btn.classList.add('text-[#1db954]');
+}
+
+async function _abrirModalAlbumPlaylist() {
+  const modal = document.getElementById('modal-album-playlist');
+  const list  = document.getElementById('modal-album-playlist-list');
+  modal.showModal();
+  list.innerHTML = '<p class="text-[#b3b3b3] text-sm text-center py-4">Carregando...</p>';
+  try {
+    const res  = await fetch('/api/playlists/?page_size=50');
+    const data = await res.json();
+    const pls  = data.results || data;
+    if (!pls.length) {
+      list.innerHTML = '<p class="text-[#b3b3b3] text-sm text-center py-4">Nenhuma playlist encontrada.</p>';
+      return;
+    }
+    list.innerHTML = pls.map(pl => `
+      <button onclick="_adicionarAlbumNaPlaylist(${pl.id}, this)"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-[#282828] text-white text-sm transition flex items-center gap-3">
+        <svg class="w-4 h-4 text-[#1db954] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17H3m6-5H3m6-5H3M17 3v18m-4-4l4 4 4-4"/>
+        </svg>
+        ${pl.nome}
+      </button>
+    `).join('');
+  } catch {
+    list.innerHTML = '<p class="text-red-400 text-sm text-center py-4">Erro ao carregar playlists.</p>';
+  }
+}
+
+async function _adicionarAlbumNaPlaylist(playlistId, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading loading-spinner loading-xs"></span> Adicionando…';
+  let done = 0;
+  for (const f of _faixas) {
+    try {
+      const res = await fetch('/api/playlist-itens/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ playlist: playlistId, musica: f.id, ordem: 999 }),
+      });
+      if (res.ok || res.status === 400) done++;
+    } catch {}
+  }
+  btn.innerHTML = `<svg class="w-4 h-4 text-[#1db954]" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> ${done} faixas adicionadas`;
+  setTimeout(() => document.getElementById('modal-album-playlist').close(), 1200);
+}
+{% endif %}
 </script>
 {% endblock %}
 {% endblock %}

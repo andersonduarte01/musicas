@@ -425,6 +425,20 @@
       </button>
       {% endif %}
 
+      <button onclick="openLetraModal()" title="Letra da música"
+              class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+        </svg>
+      </button>
+
+      <button onclick="toggleQueuePanel()" title="Próximas na fila"
+              class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10M4 18h10"/>
+        </svg>
+      </button>
+
       <a href="{% url 'album:tv' %}" title="Modo TV"
          class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white transition-colors shrink-0">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -450,7 +464,36 @@
 
   </footer>
 
+  <!-- ══════════════════════════════════════════════════ PAINEL FILA -->
+  <div id="queue-panel"
+       class="hidden fixed bottom-20 right-0 w-72 max-h-[55vh] bg-[#282828] border border-[#333] border-r-0 rounded-tl-2xl z-40 flex-col shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-[#333] shrink-0">
+      <h3 class="text-white text-sm font-bold">Próximas na fila</h3>
+      <button onclick="toggleQueuePanel()"
+              class="btn btn-ghost btn-xs btn-square text-[#b3b3b3] hover:text-white">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div id="queue-panel-list" class="overflow-y-auto flex-1 py-1"></div>
+  </div>
+
   <!-- ══════════════════════════════════════════════════ MODAIS GLOBAIS -->
+
+  {# Modal: Letra #}
+  <dialog id="modal-letra" class="modal">
+    <div class="modal-box bg-[#1e1e1e] border border-[#333] max-w-lg w-full">
+      <h3 id="letra-titulo" class="text-white font-bold text-lg mb-4">Letra</h3>
+      <div id="letra-conteudo" class="text-[#b3b3b3] text-sm leading-relaxed overflow-y-auto max-h-[55vh]">
+        <div class="flex justify-center py-8"><span class="loading loading-spinner"></span></div>
+      </div>
+      <div class="modal-action mt-4">
+        <form method="dialog"><button class="btn btn-ghost btn-sm text-[#b3b3b3]">Fechar</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button></button></form>
+  </dialog>
 
   {# Modal: Adicionar à Playlist #}
   <dialog id="modal-add-playlist" class="modal">
@@ -724,6 +767,23 @@
           const btn = document.getElementById('btn-shuffle');
           if (btn && shuffle) btn.classList.replace('text-[#b3b3b3]', 'text-[#1db954]');
         }
+        if (d.musica_atual && _queue.length > 0) {
+          const idx = _queue.findIndex(q => q.id == d.musica_atual);
+          if (idx >= 0) {
+            _queueIdx = idx;
+            const t = _norm(_queue[idx]);
+            musicaId = t.id;
+            audio.src = t.src;
+            document.getElementById('player-title').textContent  = t.title  || '—';
+            document.getElementById('player-artist').textContent = t.artist || '—';
+            _setCover(t.cover, '');
+            if (d.posicao_segundos > 0) {
+              audio.addEventListener('loadedmetadata', () => {
+                audio.currentTime = d.posicao_segundos;
+              }, { once: true });
+            }
+          }
+        }
       } catch {}
     }
 
@@ -768,6 +828,7 @@
       _saveQueue();
       const t = _norm(_queue[idx]);
       _doPlay(t.src, t.title, t.artist, t.cover, t.id);
+      document.dispatchEvent(new CustomEvent('player:trackchange'));
     }
 
     function _doPlay(src, title, artist, cover, id) {
@@ -806,6 +867,10 @@
         }
         _saveQueue();
         _doPlay(t.src, t.title, t.artist, t.cover, t.id);
+        localStorage.removeItem('ms_radio');
+        const _rb = document.getElementById('radio-badge');
+        if (_rb) _rb.classList.replace('flex', 'hidden');
+        document.dispatchEvent(new CustomEvent('player:trackchange'));
       },
 
       addToQueue(a, b, c, d, e, f) {
@@ -900,17 +965,126 @@
         }
       },
 
-      getQueue()    { return _queue; },
-      getQueueIdx() { return _queueIdx; },
+      getQueue()      { return _queue; },
+      getQueueIdx()   { return _queueIdx; },
+      getCurrentId()  { return musicaId; },
+      playAtIndex(idx) { if (idx >= 0 && idx < _queue.length) _playIndex(idx); },
 
       setRadioMode(active) {
         const badge = document.getElementById('radio-badge');
         if (!badge) return;
-        if (active) badge.classList.replace('hidden', 'flex');
-        else        badge.classList.replace('flex', 'hidden');
+        if (active) {
+          badge.classList.replace('hidden', 'flex');
+          localStorage.setItem('ms_radio', '1');
+        } else {
+          badge.classList.replace('flex', 'hidden');
+          localStorage.removeItem('ms_radio');
+        }
       },
     };
   })();
+
+  if (localStorage.getItem('ms_radio')) Player.setRadioMode(true);
+
+  /* ── Painel de fila ── */
+  function _esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function _renderQueuePanel() {
+    const list = document.getElementById('queue-panel-list');
+    if (!list) return;
+    const queue = Player.getQueue();
+    const idx   = Player.getQueueIdx();
+    if (!queue.length) {
+      list.innerHTML = '<p class="text-[#b3b3b3] text-xs text-center py-8">Fila vazia.</p>';
+      return;
+    }
+    list.innerHTML = queue.map((t, i) => `
+      <div onclick="Player.playAtIndex(${i})"
+           class="flex items-center gap-3 px-4 py-2 cursor-pointer hover:bg-[#333] transition ${i === idx ? 'bg-[#333]/60' : ''}">
+        <span class="text-[10px] w-4 text-center shrink-0 tabular-nums ${i === idx ? 'text-[#1db954]' : 'text-[#535353]'}">${i === idx ? '▶' : i + 1}</span>
+        <div class="min-w-0">
+          <p class="text-xs truncate ${i === idx ? 'text-white font-medium' : 'text-[#b3b3b3]'}">${_esc(t.title || '—')}</p>
+          <p class="text-[10px] text-[#535353] truncate">${_esc(t.artist || '')}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleQueuePanel() {
+    const panel = document.getElementById('queue-panel');
+    const isHidden = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !isHidden);
+    panel.classList.toggle('flex', isHidden);
+    if (isHidden) _renderQueuePanel();
+  }
+
+  document.addEventListener('player:trackchange', () => {
+    const panel = document.getElementById('queue-panel');
+    if (panel && !panel.classList.contains('hidden')) _renderQueuePanel();
+  });
+
+  /* ── Auto-replenish da rádio ── */
+  let _replenishing = false;
+
+  async function _radioReplenish() {
+    if (_replenishing) return;
+    const id = Player.getCurrentId();
+    if (!id) return;
+    _replenishing = true;
+    try {
+      const res = await fetch('/api/radio/gerar/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ tipo: 'musica', id }),
+      });
+      if (!res.ok) return;
+      const { fila = [] } = await res.json();
+      fila.forEach(m => Player.addToQueue({
+        src:    m.arquivo_musical,
+        title:  m.musica,
+        artist: m.artista_nome || '',
+        cover:  m.capa || '',
+        id:     m.id,
+      }));
+      const panel = document.getElementById('queue-panel');
+      if (panel && !panel.classList.contains('hidden')) _renderQueuePanel();
+    } catch {
+    } finally {
+      _replenishing = false;
+    }
+  }
+
+  document.addEventListener('player:trackchange', () => {
+    if (!localStorage.getItem('ms_radio')) return;
+    const remaining = Player.getQueue().length - 1 - Player.getQueueIdx();
+    if (remaining <= 3) _radioReplenish();
+  });
+
+  /* ── Letra da música ── */
+  async function openLetraModal() {
+    const id = Player.getCurrentId();
+    if (!id) return;
+    const modal    = document.getElementById('modal-letra');
+    const titulo   = document.getElementById('letra-titulo');
+    const conteudo = document.getElementById('letra-conteudo');
+    titulo.textContent = document.getElementById('player-title').textContent || 'Letra';
+    conteudo.innerHTML = '<div class="flex justify-center py-8"><span class="loading loading-spinner"></span></div>';
+    modal.showModal();
+    try {
+      const res  = await fetch(`/api/musicas/${id}/`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (data.letra && data.letra.trim()) {
+        conteudo.innerHTML = `<pre class="whitespace-pre-wrap text-[#b3b3b3] text-sm leading-relaxed font-sans">${_esc(data.letra)}</pre>`;
+      } else {
+        conteudo.innerHTML = '<p class="text-[#535353] text-sm text-center py-8">Letra não disponível.</p>';
+      }
+    } catch {
+      conteudo.innerHTML = '<p class="text-red-400 text-sm text-center py-8">Erro ao carregar letra.</p>';
+    }
+  }
 
   /* ── Atalhos de teclado ── */
   document.addEventListener('keydown', e => {
@@ -925,6 +1099,10 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
       e.preventDefault();
       document.getElementById('search-input').focus();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'q') {
+      e.preventDefault();
+      toggleQueuePanel();
     }
   });
 

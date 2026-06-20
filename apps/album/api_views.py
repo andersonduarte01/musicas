@@ -1,6 +1,6 @@
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Case, Count, IntegerField, Max, Q, Sum, Value, When
 from django.utils import timezone
 from datetime import timedelta
 
@@ -343,8 +343,18 @@ class ItemListaFavoritosViewSet(viewsets.ModelViewSet):
 
 # ─── Busca ───────────────────────────────────────────────────────────────────
 
+def _rank(field, q):
+    """Annotation que atribui 0=exato, 1=prefixo, 2=parcial para ordenação por relevância."""
+    return Case(
+        When(**{f'{field}__iexact': q},      then=Value(0)),
+        When(**{f'{field}__istartswith': q}, then=Value(1)),
+        default=Value(2),
+        output_field=IntegerField(),
+    )
+
+
 class BuscaAPIView(APIView):
-    """GET /api/busca/?q= — resultados agrupados por tipo."""
+    """GET /api/busca/?q= — resultados agrupados por tipo, ordenados por relevância."""
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get(self, request):
@@ -357,26 +367,40 @@ class BuscaAPIView(APIView):
 
         musicas = (Musica.objects
                    .filter(Q(musica__iexact=q) | Q(musica__istartswith=q) | Q(musica__icontains=q), status=True)
-                   .select_related('album__artista').distinct()[:N])
+                   .select_related('album__artista')
+                   .annotate(_r=_rank('musica', q))
+                   .order_by('_r', 'musica')
+                   .distinct()[:N])
 
         artistas = (Artista.objects
                     .filter(Q(nome__iexact=q) | Q(nome__istartswith=q) | Q(nome__icontains=q))
+                    .annotate(_r=_rank('nome', q))
+                    .order_by('_r', 'nome')
                     .distinct()[:N])
 
         albuns = (Album.objects
                   .filter(Q(nome_album__iexact=q) | Q(nome_album__istartswith=q) | Q(nome_album__icontains=q), status=True)
-                  .select_related('artista').distinct()[:N])
+                  .select_related('artista')
+                  .annotate(_r=_rank('nome_album', q))
+                  .order_by('_r', 'nome_album')
+                  .distinct()[:N])
 
         tags = (Tag.objects
                 .filter(Q(nome__iexact=q) | Q(nome__istartswith=q) | Q(nome__icontains=q))
+                .annotate(_r=_rank('nome', q))
+                .order_by('_r', 'nome')
                 .distinct()[:N])
 
         playlists = (Playlist.objects
                      .filter(Q(nome__iexact=q) | Q(nome__istartswith=q) | Q(nome__icontains=q), publica=True)
+                     .annotate(_r=_rank('nome', q))
+                     .order_by('_r', 'nome')
                      .distinct()[:N])
 
         colecoes = (Colecao.objects
                     .filter(Q(nome__iexact=q) | Q(nome__istartswith=q) | Q(nome__icontains=q), publica=True)
+                    .annotate(_r=_rank('nome', q))
+                    .order_by('_r', 'nome')
                     .distinct()[:N])
 
         return Response({

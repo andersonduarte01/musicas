@@ -107,7 +107,7 @@ async function _iniciarRadioArtista() {
       titulo: m.musica,
       artista:m.artista_nome,
       album:  m.album_nome,
-      capa:   '',
+      capa:   m.capa || '',
     }));
     Player.setQueue(tracks, 0);
     Player.setRadioMode(true);

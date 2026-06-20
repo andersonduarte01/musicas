@@ -34,8 +34,8 @@ urlpatterns = [
     path('album/<str:estilo>/genero/',        views.Genero.as_view(),                    name='genero'),
 
     # ── Tags ──────────────────────────────────────────────────────────────────
-    path('tags/',                             views.TagListView.as_view(),               name='tags'),
-    path('tag/<slug:slug>/',                  views.TagDetailView.as_view(),             name='tag_detail'),
+    path('explorar/tags/',                    views.TagListView.as_view(),               name='tags'),
+    path('explorar/tag/<slug:slug>/',         views.TagDetailView.as_view(),             name='tag_detail'),
 
     # ── Busca ─────────────────────────────────────────────────────────────────
     path('busca/',                            views.BuscaView.as_view(),                 name='busca'),

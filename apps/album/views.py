@@ -2,7 +2,7 @@ import unicodedata
 from datetime import timedelta
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, Max, Q
+from django.db.models import Case, Count, IntegerField, Max, Q, Value, When
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.urls import reverse, reverse_lazy
@@ -248,15 +248,35 @@ class BuscaView(TemplateView):
         q = self.request.GET.get('q', '').strip()
         context['query'] = q
         if len(q) >= 2:
+            def rank(field):
+                return Case(
+                    When(**{f'{field}__iexact': q},      then=Value(0)),
+                    When(**{f'{field}__istartswith': q}, then=Value(1)),
+                    default=Value(2),
+                    output_field=IntegerField(),
+                )
             context['musicas'] = (Musica.objects
-                                  .filter(Q(musica__icontains=q), status=True)
-                                  .select_related('album__artista')[:10])
-            context['artistas'] = Artista.objects.filter(Q(nome__icontains=q))[:6]
+                                  .filter(Q(musica__iexact=q) | Q(musica__istartswith=q) | Q(musica__icontains=q), status=True)
+                                  .select_related('album__artista')
+                                  .annotate(_r=rank('musica'))
+                                  .order_by('_r', 'musica')
+                                  .distinct()[:10])
+            context['artistas'] = (Artista.objects
+                                   .filter(Q(nome__iexact=q) | Q(nome__istartswith=q) | Q(nome__icontains=q))
+                                   .annotate(_r=rank('nome'))
+                                   .order_by('_r', 'nome')
+                                   .distinct()[:6])
             context['albuns'] = (Album.objects
-                                 .filter(Q(nome_album__icontains=q), status=True)
-                                 .select_related('artista')[:8])
+                                 .filter(Q(nome_album__iexact=q) | Q(nome_album__istartswith=q) | Q(nome_album__icontains=q), status=True)
+                                 .select_related('artista')
+                                 .annotate(_r=rank('nome_album'))
+                                 .order_by('_r', 'nome_album')
+                                 .distinct()[:8])
             context['colecoes'] = (Colecao.objects
-                                   .filter(Q(nome__icontains=q), publica=True)[:6])
+                                   .filter(Q(nome__iexact=q) | Q(nome__istartswith=q) | Q(nome__icontains=q), publica=True)
+                                   .annotate(_r=rank('nome'))
+                                   .order_by('_r', 'nome')
+                                   .distinct()[:6])
         return context
 
 

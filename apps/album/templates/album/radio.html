@@ -31,12 +31,11 @@
   const ref  = '{{ ref }}';
 
   try {
+    const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
     const res = await fetch('/api/radio/gerar/', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '',
-      },
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
       body: JSON.stringify({ tipo, id: ref }),
     });
 
@@ -47,27 +46,16 @@
 
     if (!fila.length) throw new Error();
 
-    const primeira = fila[0];
-    Player.play(
-      primeira.arquivo_musical,
-      primeira.musica,
-      primeira.artista_nome || '',
-      primeira.capa || '',
-      primeira.cor_fallback || '#1db954',
-      primeira.id
-    );
+    const tracks = fila.map(m => ({
+      src:    m.arquivo_musical,
+      title:  m.musica,
+      artist: m.artista_nome || '',
+      cover:  m.capa || '',
+      id:     m.id,
+    }));
 
-    // Adiciona o restante à fila via API
-    for (let i = 1; i < fila.length; i++) {
-      await fetch('/api/fila/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '',
-        },
-        body: JSON.stringify({ musica: fila[i].id }),
-      });
-    }
+    Player.setQueue(tracks, 0);
+    Player.setRadioMode(true);
 
     window.location.href = '/';
   } catch {

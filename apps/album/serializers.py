@@ -71,6 +71,8 @@ class MusicaSerializer(serializers.ModelSerializer):
     artista_nome      = serializers.CharField(source='artista.nome', read_only=True)
     album_nome        = serializers.CharField(source='album.nome_album', read_only=True)
     duracao_formatada = serializers.ReadOnlyField()
+    capa              = serializers.SerializerMethodField()
+    cor_fallback      = serializers.SerializerMethodField()
 
     class Meta:
         model  = Musica
@@ -78,10 +80,17 @@ class MusicaSerializer(serializers.ModelSerializer):
             'id', 'musica', 'slug', 'arquivo_musical',
             'album', 'album_nome', 'artista_nome',
             'numero_faixa', 'duracao', 'duracao_formatada',
+            'capa', 'cor_fallback',
             'letra', 'total_reprod', 'tags', 'status',
             'criado', 'atualizado',
         )
         read_only_fields = ('slug', 'total_reprod', 'criado', 'atualizado')
+
+    def get_capa(self, obj):
+        return obj.album.imagem_exibicao
+
+    def get_cor_fallback(self, obj):
+        return obj.album.cor_fallback
 
 
 class HistoricoReproducaoSerializer(serializers.ModelSerializer):
